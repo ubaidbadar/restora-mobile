@@ -56,10 +56,14 @@ concurrency:
 
 jobs:
   preflight:
-    if: github.event_name == 'push' || inputs.require_authenticated
     runs-on: ubuntu-latest
     steps:
+      - name: Check test target
+        env:
+          API: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || 'https://dev.restora.live' }}
+        run: '[[ "$API" == https://* ]] || exit 1'
       - name: Validate authenticated test configuration
+        if: github.event_name == 'push' || inputs.require_authenticated
         env:
           EMAIL: ${{ secrets.RESTORA_E2E_EMAIL }}
           PASSWORD: ${{ secrets.RESTORA_E2E_PASSWORD }}
@@ -72,7 +76,6 @@ jobs:
 
   build:
     needs: preflight
-    if: ${{ !cancelled() && (needs.preflight.result == 'success' || needs.preflight.result == 'skipped') }}
     uses: ./.github/workflows/mobile-build.yml
     with:
       emulator_only: ${{ github.event_name != 'push' }}
@@ -87,6 +90,7 @@ jobs:
   android:
     name: Test the standalone APK on Android
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -119,6 +123,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          emulator-boot-timeout: 240
           script: bash scripts/run_maestro.sh
 
       - name: Upload Maestro diagnostics
