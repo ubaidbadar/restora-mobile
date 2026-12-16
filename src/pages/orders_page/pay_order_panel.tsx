@@ -1,3 +1,6 @@
+import can from '@shared/can';
+import Toggle from '@/ui/toggle';
+import changeOrder from './change_order';
 import { useState } from 'react';
 import { uuid } from 'expo-modules-core';
 import type PaymentMethod from '@/types/payment_method';
@@ -27,23 +30,32 @@ export default function PayOrderPanel({ order, onOrderUpdated, ...overlay }: Pay
   const taxByPaymentMethod = useAuthStore((state) => state.me!.workplace!.settings.taxByPaymentMethod);
 
   const [form, setForm] = useState(() => ({
-    split: false, busy: false, first: 'cash' as PaymentMethod, second: 'cash' as PaymentMethod | 'khata',
+    complete: false, split: false, busy: false, first: 'cash' as PaymentMethod, second: 'cash' as PaymentMethod | 'khata',
     amount: '', requestId: uuid.v4(),
   }));
   const totalBy = (method: PaymentMethod) => calcTotals(order.items, order.discount, taxByPaymentMethod[method] ?? 0,
     order.deliveryFee, order.type === 'dine_in' ? order.serviceChargeType : undefined, order.serviceChargeValue).total;
 
-  const pay = async (method: PaymentMethod, payments?: Order['payments']) => {
-    if (form.busy || order.pendingSync || order.paymentStatus !== 'unpaid') return;
+  const workplace = useAuthStore(state => state.me?.workplace);
+  const canComplete = can(workplace, 'orders:update') && order.status !== 'completed';
+  const completion = canComplete && <Toggle label="Mark order as complete" value={form.complete} onChange={complete => setForm({ ...form, complete })} />;
+  const pay = async (method: PaymentMethod, payments?: Order['payments'], khata = false) => {
+    if (form.busy || order.pendingSync || order.paymentPendingSync || order.paymentStatus !== 'unpaid' ||
+        order.status === 'pending' || order.status === 'cancelled' || !can(workplace, 'orders:payment') || (khata && !order.customerId)) return;
     setForm({ ...form, busy: true });
     try {
       const { data } = await api.post<Order>(`/orders/${order._id}/payment`, {
         paymentRequestId: form.requestId,
+        ...(khata ? { paymentStatus: 'khata' } : {}),
         ...(payments ? { paymentMethod: 'split', payments } : { paymentMethod: method }),
       });
       overlay.close();
       onOrderUpdated(data);
-      toast.success(`Payment recorded for order #${order.dailyToken}`);
+      const message = (khata ? 'Added to khata' : 'Payment recorded') + ' for order #' + order.dailyToken;
+      if (form.complete && canComplete && data.status !== 'completed' && data.status !== 'cancelled') {
+        toast.success(message);
+        changeOrder(data, 'patch', '/orders/' + data._id, { status: 'completed' }, message + '. Order completed', onOrderUpdated);
+      } else toast.success(message);
     } catch (err) {
       setForm({ ...form, busy: false });
       toast.error(getAxiosMessage(err));
@@ -63,6 +75,7 @@ export default function PayOrderPanel({ order, onOrderUpdated, ...overlay }: Pay
     const valid = Number.isSafeInteger(paid) && paid > 0 && Number.isSafeInteger(balance) && balance > 0 && matching.some(o => o.value === form.second);
     return (
       <SheetPanel {...overlay} title={title} onBack={() => setForm({ ...form, split: false })}>
+        {completion}
         <Text className="text-base font-medium text-ink">First payment · Total {formatRs(total)}</Text>
         <Chips wrap options={options} value={form.first} onChange={(value) => {
           const first = value as PaymentMethod;
@@ -84,6 +97,7 @@ export default function PayOrderPanel({ order, onOrderUpdated, ...overlay }: Pay
   return (
     <SheetPanel {...overlay} title={title}>
       <Text className="text-sm text-muted">How did the customer pay? Tax depends on it, so each way shows its own total.</Text>
+      {completion}
       {PAYMENT_METHODS.map((method) => (
         <Pressable
           key={method}
@@ -95,7 +109,8 @@ export default function PayOrderPanel({ order, onOrderUpdated, ...overlay }: Pay
           <Text className="text-base font-semibold text-ink">{formatRs(totalBy(method))}</Text>
         </Pressable>
       ))}
-      <Button variant="outline" onPress={() => setForm({ ...form, split: true })}>Split payment</Button>
+      {order.customerId && <Button variant="outline" onPress={() => void pay('cash', undefined, true)}>{'Add to khata · ' + formatRs(totalBy('cash'))}</Button>}
+      <Button variant="outline" onPress={() => setForm({ ...form, split: true })}>Split bill</Button>
     </SheetPanel>
   );
 }

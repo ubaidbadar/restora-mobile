@@ -96,8 +96,6 @@ jobs:
             echo "GOOGLE_SERVICES_JSON=./google-services.json" >> "$GITHUB_ENV"
           fi
 
-      # Gradle's task cache alone does not persist the native compiler's objects.
-      # Only main writes shared entries. PRs can restore them without signing data.
       - name: Resolve public Google OAuth client for Android
         run: node scripts/google_client.cjs
 
@@ -127,7 +125,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/android-ccache
-          key: android-cc-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('yarn.lock', 'package.json', 'app.json', 'app.config.ts', 'plugins/**', 'modules/**', 'patches/**') }}
+          key: android-cc-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.EMULATOR_ONLY }}-${{ hashFiles('yarn.lock', 'package.json', 'app.json', 'app.config.ts', 'plugins/**', 'modules/**', 'patches/**') }}
           restore-keys: |
             android-cc-v1-${{ runner.os }}-${{ runner.arch }}-
 
@@ -355,7 +353,8 @@ jobs:
           retention-days: 3
 
       - name: Save native objects for later builds
-        if: env.PLAY_BUILD == 'true' && steps.compiler.outputs.enabled == 'true' && steps.native.outputs.cache-hit != 'true'
+        # Pull request caches stay scoped to the merge ref. Use a separate key for the emulator ABI.
+        if: (env.PLAY_BUILD == 'true' || github.event_name == 'pull_request') && steps.compiler.outputs.enabled == 'true' && steps.native.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/android-ccache

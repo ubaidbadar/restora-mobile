@@ -60,7 +60,7 @@ jobs:
     steps:
       - name: Check test target
         env:
-          API: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || 'https://dev.restora.live' }}
+          API: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
         run: '[[ "$API" == https://* ]] || exit 1'
       - name: Validate authenticated test configuration
         if: github.event_name == 'push' || inputs.require_authenticated
@@ -79,7 +79,7 @@ jobs:
     uses: ./.github/workflows/mobile-build.yml
     with:
       emulator_only: ${{ github.event_name != 'push' }}
-      api_url: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || 'https://dev.restora.live' }}
+      api_url: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
     secrets:
       ANDROID_KEYSTORE_BASE64: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
       KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.KEYSTORE_PASSWORD || '' }}

@@ -1,3 +1,4 @@
+import completeAddress from '@/utils/complete_address';
 import { useLocalSearchParams } from 'expo-router';
 import Form from '@/ui/form';
 import type Editing from './editing';
@@ -27,8 +28,7 @@ export default function NewOrderPage({ editing }: { editing?: Editing }) {
               type: order.type,
               tableId: order.tableId,
               tableName: order.tableName,
-              area: order.area,
-              address: order.address,
+              address: order.type === 'delivery' ? completeAddress(order.address, order.area) : undefined,
               rider: order.rider,
               deliveryFee: order.deliveryFee,
               discount: order.discount,

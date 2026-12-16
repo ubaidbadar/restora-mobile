@@ -1,9 +1,8 @@
 import { Text, View } from 'react-native';
 import { useWatch } from 'react-hook-form';
 import type FormComponentProps from '@/types/form_component_props';
-import AmountField from '@/ui/amount_field';
+import DiscountField from './discount_field';
 import Can from '@/components/can';
-import fieldError from '@/utils/field_error';
 import CartLines from './cart_lines';
 import ServiceChargeField from './service_charge_field';
 import OrderTotals from './order_totals';
@@ -37,7 +36,7 @@ export default function CartPanel({ editing, heading = true, ...props }: FormCom
             </Can>
           )}
           <Can permission="orders:discount">
-            <AmountField label="Discount" {...props.register('discount')} error={fieldError(props.errors, 'discount')} />
+            <DiscountField {...props} />
           </Can>
           <ServiceChargeField {...props} />
           <OrderTotals {...props} />

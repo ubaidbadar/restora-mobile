@@ -29,6 +29,7 @@ export default function PaymentPicker({ control, register, errors }: FormCompone
   return (
     <View className="gap-3">
       <ChoiceCards {...register('paymentStatus')} label="Payment" options={STATUSES} />
+      {status === 'unpaid' && <Text className="text-sm text-muted">To split the bill, place the order and choose Record payment → Split bill.</Text>}
       {status !== 'unpaid' && (
         <View className="gap-2">
           {/* On khata nothing is paid yet: the method only sets the tax, as the customer will pay that way. */}
