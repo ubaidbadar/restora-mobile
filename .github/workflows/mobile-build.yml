@@ -21,6 +21,8 @@ on:
         required: false
       GOOGLE_SERVICES_JSON:
         required: false
+      GOOGLE_SERVICE_ACCOUNT_JSON:
+        required: false
 
 permissions:
   contents: read
@@ -189,6 +191,69 @@ jobs:
           fs.writeFileSync(filename, source);
           NODE
 
+      # Exactly previous Play version code + 1, read from Play itself.
+      # Failed runs publish nothing, so the next run reuses the same next code
+      # instead of skipping numbers the way GITHUB_RUN_NUMBER did.
+      - name: Resolve next Play version code
+        if: env.PLAY_BUILD == 'true'
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 <<'PYEOF'
+          import base64, json, os, subprocess, sys, tempfile, time, urllib.parse, urllib.request
+
+          def b64url(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          sa = json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"])
+          now = int(time.time())
+          header = {"alg": "RS256", "typ": "JWT"}
+          claims = {
+              "iss": sa["client_email"],
+              "scope": "https://www.googleapis.com/auth/androidpublisher",
+              "aud": sa["token_uri"],
+              "iat": now,
+              "exp": now + 3600,
+          }
+          signing_input = f"{b64url(json.dumps(header).encode())}.{b64url(json.dumps(claims).encode())}"
+          with tempfile.NamedTemporaryFile("w", delete=False) as key_file:
+              key_file.write(sa["private_key"])
+              key_path = key_file.name
+          try:
+              signature = subprocess.run(
+                  ["openssl", "dgst", "-sha256", "-sign", key_path],
+                  input=signing_input.encode(), capture_output=True, check=True,
+              ).stdout
+          finally:
+              os.unlink(key_path)
+          assertion = f"{signing_input}.{b64url(signature)}"
+          token_body = urllib.parse.urlencode({
+              "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+              "assertion": assertion,
+          }).encode()
+          with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=token_body)) as resp:
+              access_token = json.load(resp)["access_token"]
+          api_base = os.environ.get("PLAY_API_BASE", "https://androidpublisher.googleapis.com/androidpublisher/v3")
+          request = urllib.request.Request(
+              f"{api_base}/applications/app.restora.live/tracks",
+              headers={"Authorization": f"Bearer {access_token}"},
+          )
+          with urllib.request.urlopen(request) as resp:
+              tracks = json.load(resp).get("tracks", [])
+          codes = [
+              int(code)
+              for track in tracks
+              for release in track.get("releases", [])
+              for code in release.get("versionCodes", [])
+          ]
+          if not codes:
+              sys.exit("::error::No existing Play version codes found; refusing to guess the next code.")
+          next_code = max(codes) + 1
+          with open(os.environ["GITHUB_ENV"], "a") as env_file:
+              env_file.write(f"VERSION_CODE={next_code}\n")
+          print(f"Play version code: {max(codes)} -> {next_code}")
+          PYEOF
+
       - name: Build release outputs in one Gradle invocation
         working-directory: android
         run: |
@@ -197,7 +262,8 @@ jobs:
           if [[ "$PLAY_BUILD" == true ]]; then
             test "${USE_RELEASE_KEY:-}" = true
             grep -Eq 'versionCode [0-9]+' app/build.gradle
-            sed -i -E "s/versionCode [0-9]+/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+            test -n "${VERSION_CODE:-}"
+            sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" app/build.gradle
             tasks+=(:app:bundleRelease)
           elif [[ "$EMULATOR_ONLY" == true ]]; then
             tasks+=(-PreactNativeArchitectures=x86_64)
