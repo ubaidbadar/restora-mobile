@@ -31,9 +31,11 @@ export default function NewOrderPage({ editing }: { editing?: Editing }) {
               rider: order.rider,
               deliveryFee: order.deliveryFee,
               discount: order.discount,
+              serviceChargeType: order.serviceChargeType ?? 'percentage',
+              serviceChargeValue: order.serviceChargeValue ?? 0,
               paymentStatus: 'unpaid',
             }
-          : { items: [], type: table ? 'dine_in' : 'takeaway', tableId: table, customerId: customer, paymentStatus: 'unpaid' }
+          : { items: [], serviceChargeType: 'percentage', type: table ? 'dine_in' : 'takeaway', tableId: table, customerId: customer, paymentStatus: 'unpaid' }
       }
       onSubmit={(props) => (order ? saveChanges(order, props) : saveOrder(props))}
       component={(props) => <OrderScreen {...props} editing={editing} />}

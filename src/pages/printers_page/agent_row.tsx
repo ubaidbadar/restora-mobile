@@ -84,7 +84,7 @@ export default function AgentRow({ agent, categories, onSaved, onRemoved, onRefr
       {agent.pairing && (
         <View className="mx-4 mb-3 gap-3 rounded-control bg-sunken px-4 py-3">
           <View className="gap-0.5">
-            <Text className="text-sm text-muted">{expired ? 'This code has expired.' : 'Type this code into the agent on the PC:'}</Text>
+            <Text className="text-sm text-muted">{expired ? 'This code has expired.' : 'Type this code into Restora POS on the PC:'}</Text>
             <Text selectable className="text-2xl font-semibold tracking-widest text-ink">
               {expired ? '------' : agent.pairing.code}
             </Text>
@@ -102,7 +102,7 @@ export default function AgentRow({ agent, categories, onSaved, onRemoved, onRefr
         </View>
       )}
 
-      {!waiting && !agent.printers.length && <Text className="px-4 pb-3 text-sm text-muted">The agent has not listed any printers yet.</Text>}
+      {!waiting && !agent.printers.length && <Text className="px-4 pb-3 text-sm text-muted">Restora POS has not listed any printers yet.</Text>}
       {agent.printers.map((printer) => (
         <PrinterRow key={printer.systemName} agent={agent} printer={printer} categories={categories} onSaved={onSaved} />
       ))}

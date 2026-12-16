@@ -14,7 +14,11 @@ const orderItem = z.object({
   name: z.string(),
   sizeName: z.string().optional(),
   addons: z.array(z.object({ name: z.string(), price: z.number() })).optional(),
-  price: z.number(),
+  price: z.number().finite().min(0),
+  menuPrice: z.number().optional(),
+  savedPrice: z.number().optional(),
+  priceOverridden: z.boolean().optional(),
+  includes: z.array(z.object({ name: z.string(), sizeName: z.string().optional(), qty: z.number() })).optional(),
   sizeId: z.string().optional(),
   addonIds: z.array(z.string()),
   note: z.string().optional(),
@@ -36,12 +40,17 @@ const orderSchema = z
     rider: optionalText,
     // Delivery fee is only registered for delivery orders; an empty or missing amount is 0.
     deliveryFee: amountField.default(0),
+    serviceChargeType: z.enum(['percentage', 'fixed']).default('percentage'),
+    serviceChargeValue: z.coerce.number().finite().min(0).default(0),
     discount: amountField.default(0),
     // Nothing picked until the customer pays: a radio group with none checked gives null.
     paymentMethod: z.preprocess((value) => value || undefined, z.enum(PAYMENT_METHODS).optional()),
     paymentStatus: z.enum(PAYMENT_STATUSES),
   })
   .superRefine((order, ctx) => {
+    if (order.type === 'dine_in' && order.serviceChargeType === 'percentage' && order.serviceChargeValue > 100) {
+      ctx.addIssue({ code: 'custom', path: ['serviceChargeValue'], message: 'Percentage cannot exceed 100' });
+    }
     if (order.type === 'dine_in' && !order.tableId && !order.tableName) {
       ctx.addIssue({ code: 'custom', path: ['tableId'], message: 'Pick the table' });
       ctx.addIssue({ code: 'custom', path: ['tableName'], message: 'Enter the table' });
@@ -51,6 +60,11 @@ const orderSchema = z
     if (order.paymentStatus === 'khata' && !order.customerId) ctx.addIssue({ code: 'custom', path: ['paymentStatus'], message: 'Khata needs a customer. Pick one above first.' });
   })
   // "Pay later" keeps no method, even one picked before switching: it is chosen when the customer pays.
-  .transform((order) => (order.paymentStatus === 'unpaid' ? { ...order, paymentMethod: undefined } : order));
+  .transform((order) => ({
+    ...order,
+    paymentMethod: order.paymentStatus === 'unpaid' ? undefined : order.paymentMethod,
+    serviceChargeType: order.type === 'dine_in' && order.serviceChargeValue > 0 ? order.serviceChargeType : null,
+    serviceChargeValue: order.type === 'dine_in' ? order.serviceChargeValue : 0,
+  }));
 
 export default orderSchema;

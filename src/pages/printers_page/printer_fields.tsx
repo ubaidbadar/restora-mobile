@@ -25,8 +25,8 @@ export default function PrinterFields({ categories, register, errors, control }:
       <CheckList label="Prints" options={PRINTS} {...register('prints')} />
       {prints.includes('kitchen') && categories.length > 0 && (
         <CheckList
-          label="Only these categories"
-          hint="Leave all empty to print every dish. Tick Drinks on the bar printer, for example."
+          label="Categories"
+          hint="Kitchen slips only. Leave all unchecked to print every dish."
           options={categories.map((category) => ({ value: category._id, label: category.name }))}
           {...register('categoryIds')}
         />

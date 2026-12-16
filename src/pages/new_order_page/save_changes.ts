@@ -6,11 +6,13 @@ import type SubmitProps from '@/types/submit_props';
 import printSlip from '@/utils/print_slip';
 import syncOutbox from '@/utils/sync_outbox';
 import toast from '@/utils/toast';
+import orderLines from './order_lines';
 import offlineOrder from './offline_order';
 
 /** Saves changes to a placed order (payment is left out: it is recorded from the board). Works offline like a new order. */
 export default function saveChanges(order: Order, { data, onSuccess, onError }: SubmitProps) {
-  const { paymentStatus: _status, paymentMethod: _method, ...changes } = data;
+  const { paymentStatus: _status, paymentMethod: _method, ...fields } = data;
+  const changes = { ...fields, items: orderLines(data.items) };
   const token = order.dailyToken;
   const done = (message: string, saved: Order) => {
     toast.success(message, { label: 'Print slip', onClick: () => void printSlip(saved, 'kitchen') });
@@ -30,8 +32,8 @@ export default function saveChanges(order: Order, { data, onSuccess, onError }: 
   }
   // No internet: the edit waits in the outbox and the board shows it at once.
   const queue = () => {
-    const { customerId, customer, type, items, subtotal, discount, tax, taxRate, total, deliveryFee, tableId, tableName, area, address, rider } = local;
-    const preview = { customerId, customer, type, items, subtotal, discount, tax, taxRate, total, deliveryFee, tableId, tableName, area, address, rider };
+    const { customerId, customer, type, items, subtotal, discount, tax, taxRate, total, deliveryFee, serviceCharge, serviceChargeType, serviceChargeValue, tableId, tableName, area, address, rider } = local;
+    const preview = { customerId, customer, type, items, subtotal, discount, tax, taxRate, total, deliveryFee, serviceCharge, serviceChargeType, serviceChargeValue, tableId, tableName, area, address, rider };
     useOutboxStore.getState().add({ id: `${order._id}-edit-${Date.now().toString(36)}`, method: 'put', url: `/orders/${order._id}`, body: changes, label: `Changes to order #${token}`, createdAt: new Date().toISOString(), preview });
     done(`Order #${token} changed. It will be sent when the internet is back.`, { ...order, ...preview });
   };

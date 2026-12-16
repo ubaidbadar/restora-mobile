@@ -1,4 +1,3 @@
-/** Where the newest Windows installer of the print agent is published. */
-const AGENT_DOWNLOAD_URL = 'https://github.com/ubaidbadar/restora-pc-agent/releases/latest';
+const AGENT_DOWNLOAD_URL = 'https://apps.microsoft.com/detail/9N7V9CQFPB4H';
 
 export default AGENT_DOWNLOAD_URL;

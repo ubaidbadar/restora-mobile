@@ -13,13 +13,11 @@ import IconButton from '@/ui/icon_button';
 import Input from '@/ui/input';
 import fieldError from '@/utils/field_error';
 import toast from '@/utils/toast';
+import PhonePrinter from './phone_printer';
 import AgentRow from './agent_row';
 import agentSchema from './agent_schema';
 
-/**
- * The branch's PCs that print (the Windows print agent) and their printers, as the web's Settings → Printers. A phone
- * can't run the agent: here a PC is added, its pairing code read off, and each printer told what to print.
- */
+/** This device and the branch’s Windows printers. */
 export default function PrintersPage() {
   return (
     <RequirePermission permission="devices:manage">
@@ -47,7 +45,7 @@ function PrintersScreen() {
               onSave={(values) =>
                 api.post<PrintAgent>('/print-agents', values).then((res) => {
                   update((current) => [...(current ?? []), res.data]);
-                  toast.success('Type the pairing code into the agent');
+                  toast.success('Type the pairing code into Restora POS');
                 })
               }
               fields={({ register, errors }) => <Input label="PC name" required placeholder="e.g. Counter PC" autoCapitalize="words" returnKeyType="done" {...register('name')} error={fieldError(errors, 'name')} />}
@@ -57,16 +55,17 @@ function PrintersScreen() {
         }}
       />
       <ScrollView className="flex-1 bg-canvas" contentContainerClassName="gap-4 px-4 pt-2 pb-32" refreshControl={<RefreshControl refreshing={Boolean(refreshing) && !loading} onRefresh={() => get()} />}>
+        <PhonePrinter />
         <View className="gap-2 rounded-card border border-border bg-surface p-4">
           <Text accessibilityRole="header" className="text-heading font-semibold text-ink">
-            Print agent for Windows
+            Restora POS for Windows
           </Text>
-          <Text className="text-sm text-body">1. Install the agent on the PC the printers are connected to.</Text>
+          <Text className="text-sm text-body">1. Install Restora POS on the PC the printers are connected to.</Text>
           <Text className="text-sm text-body">2. Add the PC here (+) to get a pairing code.</Text>
-          <Text className="text-sm text-body">3. Type the code into the agent. Its printers then show up here.</Text>
+          <Text className="text-sm text-body">3. Type the code into Restora POS. Its printers then show up here.</Text>
           <Text className="text-sm text-muted">Print buttons in this app then send slips and receipts to those printers.</Text>
           <Button variant="outline" size="sm" icon="open-outline" className="mt-1 self-start" onPress={() => void Linking.openURL(AGENT_DOWNLOAD_URL)}>
-            Download link
+            Open Microsoft Store
           </Button>
         </View>
         {loading && <SkeletonList rows={2} />}
