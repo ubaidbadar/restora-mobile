@@ -8,6 +8,25 @@ export default function restoraLink(path: string) {
     if (!custom && url.origin !== 'https://app.restora.live') return '/';
     const host = custom && url.hostname && url.hostname !== 'app.restora.live' ? '/' + url.hostname : '';
     const route = (host + url.pathname).replace(/\/+$/, '') || '/';
+    // A native launch or OAuth return to restora:// must keep the normal startup route.
+    if (route === '/orders' || route === '/today' || (route === '/' && /^https:\/\//i.test(path))) {
+      const target = route === '/orders' ? 'orders' : 'today';
+      const query = new URLSearchParams({ target });
+      const from = url.searchParams.get('from');
+      const to = url.searchParams.get('to');
+      const valid = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+        Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day;
+      if (from && to && valid(from) && valid(to) && from <= to && Date.parse(to) - Date.parse(from) <= 365 * 86400000) {
+        query.set('from', from);
+        query.set('to', to);
+      }
+      if (target === 'today' && url.searchParams.get('scope') === 'all') query.set('scope', 'all');
+      return '/open?' + query.toString();
+    }
+    const edit = route.match(/^\/orders\/([a-f0-9]{24})\/edit$/i);
+    if (edit) return '/open?target=edit&id=' + edit[1];
+    if (route === '/settings/invoices') return '/open?target=customer-receipt';
+    if (route === '/settings/kitchen') return '/open?target=kitchen-receipt';
     const email = url.searchParams.get('email') || '';
     const address = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 ? '?email=' + encodeURIComponent(email) : '';
     if (route === '/login' || route === '/sign_in') return '/sign_in';

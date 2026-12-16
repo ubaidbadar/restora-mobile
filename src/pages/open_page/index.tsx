@@ -21,14 +21,23 @@ const destinations: Record<string, [Href, Permission?]> = {
 
 /** Protected web destinations resume once, after sign-in and workplace selection. */
 export default function OpenPage() {
-  const { target, id, customer, table } = useLocalSearchParams<{ target: string; id?: string; customer?: string; table?: string }>();
+  const { target, id, customer, table, from, to, scope } = useLocalSearchParams<{ target: string; id?: string; customer?: string; table?: string; from?: string; to?: string; scope?: string }>();
   useEffect(() => {
     const { me } = useAuthStore.getState();
     const workplace = me?.workplace;
     const params: Record<string, string> = {};
-    if (table && /^[a-f0-9]{24}$/i.test(table)) params.table = table;
-    if (customer && /^[a-f0-9]{24}$/i.test(customer)) params.customer = customer;
+    if (target === 'new' && table && /^[a-f0-9]{24}$/i.test(table)) params.table = table;
+    if (target === 'new' && customer && /^[a-f0-9]{24}$/i.test(customer)) params.customer = customer;
     let destination = Object.hasOwn(destinations, target) ? destinations[target] : undefined;
+    if (target === 'today' || target === 'orders') {
+      if (from && to && /^\d{4}-\d\d-\d\d$/.test(from) && /^\d{4}-\d\d-\d\d$/.test(to) && from <= to) {
+        params.from = from;
+        params.to = to;
+      }
+      if (target === 'today' && scope === 'all') params.scope = scope;
+      destination = target === 'today' ? [{ pathname: '/today', params }, 'reports:view'] : [{ pathname: '/', params }, 'orders:view'];
+    }
+    if (target === 'edit' && id && /^[a-f0-9]{24}$/i.test(id)) destination = [{ pathname: '/order/[id]', params: { id } }, 'orders:update'];
     if (target === 'new') destination = [{ pathname: '/order/new', params }, 'orders:create'];
     if (target === 'customer' && id && /^[a-f0-9]{24}$/i.test(id)) destination = [{ pathname: '/customers/[id]', params: { id } }, 'customers:view'];
     if (!destination) return void router.replace('/');
@@ -44,6 +53,6 @@ export default function OpenPage() {
       return;
     }
     router.replace(href);
-  }, [target, id, customer, table]);
+  }, [target, id, customer, table, from, to, scope]);
   return null;
 }

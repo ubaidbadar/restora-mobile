@@ -119,6 +119,31 @@
               "scheme": "https",
               "host": "app.restora.live",
               "path": "/settings/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/kitchen"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "pathPattern": "/customers/........................"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "pathPattern": "/orders/......................../edit"
             }
           ]
         }

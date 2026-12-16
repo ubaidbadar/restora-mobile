@@ -1,7 +1,26 @@
 import assert from 'node:assert/strict';
 import restoraLink from '../src/utils/restora_link.ts';
+import { readFileSync } from 'node:fs';
+const filters = JSON.parse(readFileSync(new URL('../app.json', import.meta.url))).expo.android.intentFilters;
+const paths = filters.filter(filter => filter.autoVerify).flatMap(filter => filter.data)
+  .filter(route => route.scheme === 'https' && route.host === 'app.restora.live');
+const claims = path => paths.some(route => route.path === path ||
+  (route.pathPrefix && path.startsWith(route.pathPrefix)) ||
+  (route.pathPattern && new RegExp('^' + route.pathPattern + '$').test(path)));
 const id = 'abcdef123456789012345678';
 const checks = [
+  ['https://app.restora.live/', '/open?target=today'],
+  ['restora:///', '/'],
+  ['/', '/'],
+  ['https://app.restora.live/?from=2026-12-01&to=2026-12-12&scope=all', '/open?target=today&from=2026-12-01&to=2026-12-12&scope=all'],
+  ['/orders?from=2026-11-01&to=2026-11-30', '/open?target=orders&from=2026-11-01&to=2026-11-30'],
+  ['/orders?from=2026-02-30&to=2026-03-01', '/open?target=orders'],
+  ['/orders?from=2026-12-01&to=2026-11-01', '/open?target=orders'],
+  ['/orders/' + id + '/edit', '/open?target=edit&id=' + id],
+  ['/orders/nope/edit', '/'],
+  ['/customers/import', '/'],
+  ['/settings/kitchen', '/open?target=kitchen-receipt'],
+  ['/settings/invoices', '/open?target=customer-receipt'],
   ['/settings/customer-receipt', '/open?target=customer-receipt'],
   ['/settings/kitchen-receipt', '/open?target=kitchen-receipt'],
   ['/settings/printers', '/open?target=printers'],
