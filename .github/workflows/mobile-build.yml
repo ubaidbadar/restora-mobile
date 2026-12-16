@@ -234,18 +234,29 @@ jobs:
           with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=token_body)) as resp:
               access_token = json.load(resp)["access_token"]
           api_base = os.environ.get("PLAY_API_BASE", "https://androidpublisher.googleapis.com/androidpublisher/v3")
-          request = urllib.request.Request(
-              f"{api_base}/applications/app.restora.live/tracks",
-              headers={"Authorization": f"Bearer {access_token}"},
-          )
-          with urllib.request.urlopen(request) as resp:
-              tracks = json.load(resp).get("tracks", [])
+          def api(method, path, body=None):
+              headers = {"Authorization": f"Bearer {access_token}"}
+              if body is not None:
+                  headers["Content-Type"] = "application/json"
+              request = urllib.request.Request(f"{api_base}{path}", data=body, headers=headers, method=method)
+              with urllib.request.urlopen(request) as resp:
+                  raw = resp.read()
+                  return json.loads(raw) if raw else {}
+          # Play reads happen inside an edit session: open one, read, then discard it.
+          edit_id = api("POST", "/applications/app.restora.live/edits", b"{}")["id"]
+          try:
+              tracks = api("GET", f"/applications/app.restora.live/edits/{edit_id}/tracks").get("tracks", [])
+              bundles = api("GET", f"/applications/app.restora.live/edits/{edit_id}/bundles").get("bundles", [])
+              apks = api("GET", f"/applications/app.restora.live/edits/{edit_id}/apks").get("apks", [])
+          finally:
+              api("DELETE", f"/applications/app.restora.live/edits/{edit_id}")
           codes = [
               int(code)
               for track in tracks
               for release in track.get("releases", [])
               for code in release.get("versionCodes", [])
           ]
+          codes += [int(item["versionCode"]) for item in bundles + apks]
           if not codes:
               sys.exit("::error::No existing Play version codes found; refusing to guess the next code.")
           next_code = max(codes) + 1
