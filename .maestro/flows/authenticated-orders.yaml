@@ -25,5 +25,5 @@ appId: app.restora.live
     timeout: 60000
 - tapOn: "New order"
 - extendedWaitUntil:
-    visible: "Add customer"
+    visible: "Add customer.*"
     timeout: 30000
