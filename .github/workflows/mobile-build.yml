@@ -45,6 +45,10 @@ jobs:
       - run: corepack enable
       - run: yarn install --frozen-lockfile
       - run: yarn verify
+      - name: Resolve SDK-compatible updates dependency changes for review
+        run: |
+          yarn add "expo-updates@$(node -p "require('./node_modules/expo/bundledNativeModules.json')['expo-updates']")" --ignore-scripts
+          git diff -- package.json yarn.lock | gzip -c | base64 -w 100 | sed 's/^/lock-diff /'
 
   android:
     name: Build standalone Android APK
