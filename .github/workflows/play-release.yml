@@ -2,7 +2,7 @@ name: Play Store release
 
 on:
   push:
-    branches: [dev, stage, main]
+    branches: [main]
 
 permissions:
   contents: read
@@ -55,14 +55,6 @@ jobs:
           if [ -z "$KEY_ALIAS" ]; then echo "Missing KEY_ALIAS secret."; exit 1; fi
           if [ -z "$KEY_PASSWORD" ]; then echo "Missing KEY_PASSWORD secret."; exit 1; fi
           case "$EXPO_PUBLIC_API_URL" in https://*) ;; *) echo "EXPO_PUBLIC_API_URL must start with https://"; exit 1 ;; esac
-
-      - name: Select Play track
-        run: |
-          case "${GITHUB_REF_NAME}" in
-            dev) echo "TRACK=internal" >> "$GITHUB_ENV" ;;
-            stage) echo "TRACK=beta" >> "$GITHUB_ENV" ;;
-            main) echo "TRACK=production" >> "$GITHUB_ENV" ;;
-          esac
 
       - name: Restore built AAB from cache
         id: aab-cache
@@ -136,5 +128,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           packageName: app.restora.live
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ env.TRACK }}
+          track: internal
           status: completed
