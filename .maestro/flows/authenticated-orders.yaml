@@ -5,10 +5,21 @@ appId: app.restora.live
 - tapOn: "Sign in"
 - assertVisible: "Welcome back to Restora."
 - tapOn: "Email"
+- assertVisible:
+    text: "Email"
+    focused: true
 - inputText: ${E2E_EMAIL}
+- hideKeyboard
 - tapOn: "Password"
+# Fail before typing if focus is still in the email field.
+- assertVisible:
+    text: "Password"
+    focused: true
 - inputText: ${E2E_PASSWORD}
-- tapOn: "Sign in"
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
 - extendedWaitUntil:
     visible: "Orders"
     timeout: 60000

@@ -126,12 +126,15 @@ jobs:
           emulator-boot-timeout: 240
           script: bash scripts/run_maestro.sh
 
-      - name: Upload Maestro diagnostics
+      # Authenticated traces can include typed credentials even on a failed login.
+      - name: Upload guest-only Maestro diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: restora-android-maestro-${{ github.run_number }}
-          path: .maestro/results
+          path: |
+            .maestro/results/guest-sign-in.xml
+            .maestro/results/guest/**
           include-hidden-files: true
           retention-days: 14
           if-no-files-found: warn
