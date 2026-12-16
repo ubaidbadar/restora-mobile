@@ -8,7 +8,7 @@ import getAxiosMessage from '@/utils/get_axios_message';
 
 /** Every form. `component` gets `register`, `errors`, `control`, `onSubmit` and the save status. */
 export default function Form({ component, onSubmit, defaultValues, schema, ...props }: FormProps) {
-  const { handleSubmit, formState, reset, setError, setValue, watch, control } = useForm<FieldValues>({
+  const { handleSubmit, formState, reset, setFocus, setError, setValue, watch, control } = useForm<FieldValues>({
     defaultValues,
     resolver: schema ? (zodResolver(schema) as Resolver<FieldValues>) : undefined,
   });
@@ -44,6 +44,7 @@ export default function Form({ component, onSubmit, defaultValues, schema, ...pr
         register: (name) => ({ name, control }),
         errors: formState.errors,
         ...status,
+        setFocus,
         setValue,
         watch,
         control,

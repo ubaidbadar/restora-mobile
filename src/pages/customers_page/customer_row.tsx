@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import * as Linking from 'expo-linking';
+import openExternal from '@/utils/open_external';
 import { Pressable, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import type Customer from '@/types/customer';
@@ -18,8 +18,8 @@ import nameCase from '@/utils/name_case';
 
 /** One customer. Tap: their profile. Swipe toward the end: call. Swipe toward the start: WhatsApp. Long-press: all. */
 export default function CustomerRow({ customer }: { customer: Customer }) {
-  const call = () => void Linking.openURL(callLink(customer.phone));
-  const whatsapp = () => void Linking.openURL(waLink(customer.phone));
+  const call = () => void openExternal(callLink(customer.phone));
+  const whatsapp = () => void openExternal(waLink(customer.phone));
   const open = () => router.push(`/customers/${customer._id}`);
 
   return (

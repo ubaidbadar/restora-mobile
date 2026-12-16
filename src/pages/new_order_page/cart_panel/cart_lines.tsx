@@ -44,6 +44,14 @@ export default function CartLines({ control, setValue, errors }: FormComponentPr
             {lineDetails(line) !== '' && <Text className="text-sm text-body">{lineDetails(line)}</Text>}
             {line.note && <Text className="text-sm italic text-muted">“{line.note}”</Text>}
             <Text className="text-sm text-muted">{formatRs(line.price)} each · {formatRs(line.price * line.qty)}</Text>
+            {line.menuPrice !== undefined && line.price !== line.menuPrice && (
+              <Can permission="orders:discount">
+                <Button variant="primaryLink" size="sm" className="self-start" onPress={() => {
+                  const price = line.menuPrice ?? line.price;
+                  setValue('items.' + index, { ...line, price, priceOverridden: price !== (line.savedPrice ?? price) }, { shouldDirty: true });
+                }}>{'Restore menu price · ' + formatRs(line.menuPrice)}</Button>
+              </Can>
+            )}
             <Can permission="orders:discount">
               <FormSheet
                 title={line.name}

@@ -27,7 +27,7 @@ export default function DishRow({ dish, groups, contents, lines, onAdd, onQty, f
           <View
             className={`min-h-16 flex-row items-center gap-2 border-x border-t border-border py-2 ps-4 pe-2 ${qty ? 'bg-primary-soft' : 'bg-surface'} ${first ? 'rounded-t-card' : ''} ${last ? 'rounded-b-card border-b' : ''}`}
           >
-            <Pressable accessibilityRole="button" accessibilityLabel={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} className="flex-1 py-1 active:opacity-60">
+            <Pressable testID={plain ? 'order-plain-dish' : 'order-configurable-dish'} accessibilityRole="button" accessibilityLabel={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} className="flex-1 py-1 active:opacity-60">
               <Text numberOfLines={2} className="text-base font-medium text-ink">
                 {dish.name}
               </Text>

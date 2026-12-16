@@ -1,8 +1,10 @@
+import calibration from '@/utils/print_calibration';
 import { z } from 'zod';
 import idListField from '@/utils/id_list_field';
 import requiredText from '@/utils/required_text';
 
 const printerSchema = z.object({
+  calibration: calibration.schema,
   label: requiredText('Name this printer, e.g. Kitchen').pipe(z.string().max(30)),
   prints: idListField,
   categoryIds: idListField,

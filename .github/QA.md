@@ -17,11 +17,11 @@ Add these repository Actions secrets in **Settings → Secrets and variables →
 
 Optional repository variable:
 
-- `RESTORA_E2E_API_URL` (defaults to `https://dev.restora.live` for PR/nightly tests)
+- `RESTORA_E2E_API_URL` (PR and nightly tests use the same dedicated account and API as the Play gate unless overridden. Manual runs default to `https://dev.restora.live`)
 
 Use a dedicated test account in the matching environment. It must have a confirmed email, a completed restaurant setup, and `orders:view` plus `orders:create` permissions. For a Play Store release, the release workflow tests against the same API URL that will be baked into the AAB (the repository variable `EXPO_PUBLIC_API_URL`, defaulting to production).
 
-The authenticated flow only signs in, opens Orders and opens New Order. It does **not** submit an order or change restaurant data. Never use a staff member's personal account.
+The authenticated flow signs in, restarts the app, opens New Order and exercises Keep editing and Discard when a plain menu item is visible. It does **not** submit an order or change restaurant data. Never use a staff member's personal account.
 
 ## Run locally
 

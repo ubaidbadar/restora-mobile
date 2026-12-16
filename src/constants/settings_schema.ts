@@ -15,8 +15,10 @@ const settingsSchema = z.object({
   logo: z.string().optional(),
   taxByPaymentMethod: z.object(forEach(PAYMENT_METHODS, percent)),
   whatsappTemplates: z.object(forEach(TEMPLATE_KEYS, z.string().trim())),
+  kitchen: z.object({ layout: z.enum(['standard', 'lite']) }).optional(),
   receipt: z
     .object({
+      showVerificationQr: z.boolean(),
       ntn: z.string().trim().max(30, 'Up to 30 characters'),
       strn: z.string().trim().max(30, 'Up to 30 characters'),
       footer: z.string().trim().max(160, 'Keep it to 160 characters'),

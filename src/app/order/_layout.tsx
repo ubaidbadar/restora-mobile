@@ -14,7 +14,7 @@ export default function OrderLayout() {
         headerShadowVisible: false,
         // The order screen lays out its own top (customer, search, categories): it starts under the header, not behind it.
         headerTransparent: false,
-        headerLeft: () => <IconButton icon="chevron-back" label="Back" onPress={() => router.back()} />,
+        headerLeft: () => <IconButton icon="chevron-back" label="Back" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />,
       }}
     >
       <Stack.Screen name="new" options={{ title: 'New order' }} />

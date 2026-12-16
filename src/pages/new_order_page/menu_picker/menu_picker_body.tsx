@@ -10,6 +10,7 @@ import SearchField from '@/ui/search_field';
 import MenuGrid from './menu_grid';
 
 interface MenuPickerBodyProps extends FormComponentProps {
+  density?: 'comfortable' | 'balanced' | 'compact';
   menu: Menu;
   /** Every dish, hidden ones too, to name what is in a deal. */
   allItems: MenuItem[];

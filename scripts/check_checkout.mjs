@@ -1,3 +1,4 @@
+import completeAddress from '../src/utils/complete_address.ts';
 import assert from 'node:assert/strict';
 import calcTotals from '../src/utils/calc_totals.ts';
 import orderLines from '../src/pages/new_order_page/order_lines.ts';
@@ -14,3 +15,8 @@ assert.equal('price' in orderLines([{ ...line, savedPrice: 500 }])[0], false);
 assert.equal(orderLines([{ ...line, priceOverridden: true, price: 0 }])[0].price, 0);
 assert.equal(orderLines([{ ...line, savedPrice: 400 }])[0].price, 500);
 console.log('Checkout totals and API line payload checks passed');
+
+assert.equal(completeAddress(' Lane 6 ', ' Canal Road '), 'Canal Road, Lane 6');
+assert.equal(completeAddress('Lane 6, CANAL ROAD', 'Canal Road'), 'Lane 6, CANAL ROAD');
+assert.equal(completeAddress(' ', 'Canal Road'), 'Canal Road');
+assert.equal(completeAddress(' ', ''), undefined);

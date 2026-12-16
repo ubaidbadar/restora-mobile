@@ -23,6 +23,10 @@ export default function CustomerStep({ setValue, picked }: FormComponentProps & 
 
   /** A saved customer; or, without internet, a new one the server saves when the order arrives (`newName`, `newPhone`). */
   const pick = (chosen: Customer | null, offline = false) => {
+    if (customer && customer._id !== chosen?._id) {
+      setValue('address', undefined);
+      setValue('area', undefined);
+    }
     setValue('customerId', chosen && !offline ? chosen._id : undefined, { shouldDirty: true });
     setValue('newName', offline ? chosen?.name : undefined);
     setValue('newPhone', offline ? chosen?.phone : undefined);
@@ -36,7 +40,7 @@ export default function CustomerStep({ setValue, picked }: FormComponentProps & 
         customer ? (
           <CustomerMatchCard customer={customer} onChange={open} onClear={() => pick(null)} />
         ) : (
-          <Pressable accessibilityRole="button" accessibilityHint="Optional for walk-ins" onPress={open} className="min-h-13 flex-row items-center gap-3 rounded-control border border-border bg-surface px-3 active:bg-sunken">
+          <Pressable testID="order-add-customer" accessibilityRole="button" accessibilityLabel="Add customer" accessibilityHint="Optional for walk-ins" onPress={open} className="min-h-13 flex-row items-center gap-3 rounded-control border border-border bg-surface px-3 active:bg-sunken">
             <Icon name="person-add-outline" size={20} className="accent-accent-text" />
             <Text className="flex-1 text-base font-medium text-ink">
               Add customer <Text className="text-sm font-normal text-muted">· optional for walk-ins</Text>

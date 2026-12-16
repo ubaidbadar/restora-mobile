@@ -1,3 +1,4 @@
+import completeAddress from '@/utils/complete_address';
 import { useLocalSearchParams } from 'expo-router';
 import Form from '@/ui/form';
 import type Editing from './editing';
@@ -22,12 +23,12 @@ export default function NewOrderPage({ editing }: { editing?: Editing }) {
         order
           ? {
               customerId: order.customerId,
+              newName: !order.customerId && order.type === 'takeaway' ? order.customer?.name : undefined,
               items: editing.items,
               type: order.type,
               tableId: order.tableId,
               tableName: order.tableName,
-              area: order.area,
-              address: order.address,
+              address: order.type === 'delivery' ? completeAddress(order.address, order.area) : undefined,
               rider: order.rider,
               deliveryFee: order.deliveryFee,
               discount: order.discount,
@@ -35,7 +36,7 @@ export default function NewOrderPage({ editing }: { editing?: Editing }) {
               serviceChargeValue: order.serviceChargeValue ?? 0,
               paymentStatus: 'unpaid',
             }
-          : { items: [], serviceChargeType: 'percentage', type: table ? 'dine_in' : 'takeaway', tableId: table, customerId: customer, paymentStatus: 'unpaid' }
+          : { items: [], serviceChargeType: 'percentage', type: 'dine_in', tableId: table, customerId: customer, paymentStatus: 'unpaid' }
       }
       onSubmit={(props) => (order ? saveChanges(order, props) : saveOrder(props))}
       component={(props) => <OrderScreen {...props} editing={editing} />}

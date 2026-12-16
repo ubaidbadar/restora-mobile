@@ -1,4 +1,5 @@
-import { Linking, RefreshControl, ScrollView, Text, View } from 'react-native';
+import openExternal from '@/utils/open_external';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import SkeletonList from '@/components/skeleton_list';
 import AGENT_DOWNLOAD_URL from '@/constants/agent_download_url';
 import RequirePermission from '@/hoc/require_permission';
@@ -36,7 +37,7 @@ function PrintersScreen() {
           <Text className="text-sm text-body">2. Sign in on Windows and select this branch.</Text>
           <Text className="text-sm text-body">3. Open Settings → Printers on Windows, then pull down here to refresh.</Text>
           <Text className="text-sm text-muted">Print buttons in this app then send slips and receipts to those printers.</Text>
-          <Button variant="outline" size="sm" icon="open-outline" className="mt-1 self-start" onPress={() => void Linking.openURL(AGENT_DOWNLOAD_URL)}>
+          <Button variant="outline" size="sm" icon="open-outline" className="mt-1 self-start" onPress={() => void openExternal(AGENT_DOWNLOAD_URL)}>
             Open Microsoft Store
           </Button>
         </View>

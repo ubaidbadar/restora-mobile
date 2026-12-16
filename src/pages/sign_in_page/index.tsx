@@ -33,7 +33,7 @@ export default function SignInPage() {
         submitLabel="Sign in"
         busyLabel="Signing in…"
         onSubmit={async ({ data, onSuccess, onError }) => {
-          const { data: answer, error } = await authClient.signIn.email({ email: data.email, password: data.password });
+          const { data: answer, error } = await authClient.signIn.email({ rememberMe: true, email: data.email, password: data.password });
           // Not confirmed yet: the server just emailed a fresh code.
           if (error?.code === 'EMAIL_NOT_VERIFIED') {
             onSuccess('');
@@ -43,7 +43,7 @@ export default function SignInPage() {
           onSuccess('');
           useAuthStore.getState().setMe((answer as unknown as { me: Me }).me);
         }}
-        fields={({ register, errors }) => (
+        fields={({ register, errors, setFocus, onSubmit }) => (
           <>
             <Input
               label="Email"
@@ -51,14 +51,18 @@ export default function SignInPage() {
               autoCorrect={false}
               spellCheck={false}
               autoCapitalize="none"
-              autoComplete="email"
-              textContentType="emailAddress"
+              autoComplete="username"
+              textContentType="username"
+              importantForAutofill="yes"
+              testID="auth-email"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('password')}
               returnKeyType="next"
               required
               {...register('email')}
               error={fieldError(errors, 'email')}
             />
-            <PasswordInput label="Password" autoComplete="current-password" textContentType="password" returnKeyType="go" required {...register('password')} error={fieldError(errors, 'password')} />
+            <PasswordInput label="Password" autoComplete="current-password" textContentType="password" testID="auth-password" onSubmitEditing={onSubmit} returnKeyType="go" required {...register('password')} error={fieldError(errors, 'password')} />
             <Link href="/forgot_password" asChild>
               <Button variant="primaryLink" size="sm" className="self-end">
                 Forgot password?

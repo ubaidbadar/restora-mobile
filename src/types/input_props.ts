@@ -4,6 +4,7 @@ import type { TextInputProps } from 'react-native';
 
 export default interface InputProps extends TextInputProps {
   /** From `{...register('name')}`. */
+  inputRef?: (instance: unknown) => void;
   name?: string;
   control?: Control<FieldValues>;
   label?: string;

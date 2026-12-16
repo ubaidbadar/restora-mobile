@@ -1,25 +1,32 @@
+import { useLocalSearchParams } from 'expo-router';
 import can from '@shared/can';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import useGet from '@/hooks/useGet';
 import useAuthStore from '@/store/auth_store';
 import type DashboardAnswer from '@/types/dashboard_answer';
-import Tabs from '@/ui/tabs';
+import DashboardFilter from './dashboard_filter';
 import Skeleton from '@/ui/skeleton';
 import dayKey from '@/utils/day_key';
 import formatDayRange from '@/utils/format_day_range';
-import DateRangeBar from '@/components/date_range_bar';
+import LoadFailed from '@/components/load_failed';
 import PageHeader from '@/components/page_header';
 import TabScreen from '@/components/tab_screen';
 import TodayNumbers from './today_numbers';
 
-const SCOPES = [
-  { value: 'branch', label: 'This branch' },
-  { value: 'all', label: 'All branches' },
-];
 
 /** The picked days' numbers (today at first) for the working branch or, for people allowed to, all branches; and customers who need a nudge. */
 export default function TodayPage() {
-  const { data, loading, refreshing, options, get } = useGet<DashboardAnswer>('/dashboard', { params: { scope: 'branch', from: dayKey(), to: dayKey() } });
+  const { from, to, scope } = useLocalSearchParams<{ from?: string; to?: string; scope?: string }>();
+  const workplace = useAuthStore(state => state.me?.workplace);
+  const branchScope = scope === 'all' && can(workplace, 'reports:view_all_branches') ? 'all' : 'branch';
+  const today = dayKey();
+  const range = from && to && to <= today && from <= to && Date.parse(to) - Date.parse(from) <= 365 * 86400000
+    ? { from, to } : { from: today, to: today };
+  return <Dashboard key={range.from + range.to + branchScope} initial={{ ...range, scope: branchScope }} />;
+}
+
+function Dashboard({ initial }: { initial: { from: string; to: string; scope: string } }) {
+  const { data, loading, refreshing, options, get, error } = useGet<DashboardAnswer>('/dashboard', { params: initial });
   const workplace = useAuthStore.getState().me?.workplace;
   const { scope, from, to }: { scope: string; from: string; to: string } = options.params;
   const isToday = from === to && to === dayKey();
@@ -36,10 +43,12 @@ export default function TodayPage() {
         <PageHeader
           title={isToday ? 'Today' : 'Dashboard'}
           subtitle={`${formatDayRange(from, to)} · ${scope === 'all' ? 'All branches' : (workplace?.branch?.name ?? 'No branch open')}`}
-        />
-      <DateRangeBar from={from} to={to} onChange={(from, to) => get({ params: { from, to } }, { reuse: true })} />
-      {manyBranches && can(workplace, 'reports:view_all_branches') && <Tabs options={SCOPES} value={scope} onChange={(value) => get({ params: { scope: value } }, { reuse: true })} />}
-      {data && !loading ? (
+        >
+          <DashboardFilter from={from} to={to} scope={scope}
+            allowedAll={manyBranches && can(workplace, 'reports:view_all_branches')}
+            apply={(params) => get({ params })} />
+        </PageHeader>
+      {error ? <LoadFailed what="the dashboard" onRetry={() => get()} /> : data && !loading ? (
         <TodayNumbers data={data} scope={scope} isToday={isToday} />
       ) : (
         <View accessibilityLabel="Loading the numbers" className="gap-4">

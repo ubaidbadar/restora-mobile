@@ -32,7 +32,7 @@ export default function OrderCard({ order, onOrderUpdated }: OrderCardProps) {
   const token = order.dailyToken;
   // Payments change what customers owe, so they wait for internet (and for the order to reach the server).
   // A guest's order from the table is accepted before it is paid.
-  const payable = can(workplace, 'orders:payment') && order.paymentStatus === 'unpaid' && !order.pendingSync && order.status !== 'pending' && order.status !== 'cancelled';
+  const payable = can(workplace, 'orders:payment') && order.paymentStatus === 'unpaid' && !order.pendingSync && !order.paymentPendingSync && order.status !== 'pending' && order.status !== 'cancelled';
   const fromTable = order.status === 'pending';
   const cancellable = can(workplace, 'orders:cancel') && Boolean(nextStatus(order));
   // Dishes can change until the order is on the way or done, while the bill is still open.

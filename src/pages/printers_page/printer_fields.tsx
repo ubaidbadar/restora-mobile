@@ -1,3 +1,4 @@
+import PrinterMargins from '@/components/printer_margins';
 import { useWatch } from 'react-hook-form';
 import type FormComponentProps from '@/types/form_component_props';
 import type MenuCategory from '@/types/menu_category';
@@ -17,7 +18,8 @@ const WIDTHS = [
 ];
 
 /** What staff call a printer, what it prints (a kitchen printer can take only some categories), and its paper. */
-export default function PrinterFields({ categories, register, errors, control }: FormComponentProps & { categories: MenuCategory[] }) {
+export default function PrinterFields({ categories, ...props }: FormComponentProps & { categories: MenuCategory[] }) {
+  const { register, errors, control } = props;
   const prints: string[] = useWatch({ control, name: 'prints' }) ?? [];
   return (
     <>
@@ -33,6 +35,7 @@ export default function PrinterFields({ categories, register, errors, control }:
       )}
       <Tabs options={WIDTHS} {...register('width')} />
       <Input label="Copies" keyboardType="number-pad" returnKeyType="done" {...register('copies')} error={fieldError(errors, 'copies')} />
+      <PrinterMargins {...props} />
     </>
   );
 }

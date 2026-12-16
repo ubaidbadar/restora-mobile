@@ -56,12 +56,19 @@ const orderSchema = z
       ctx.addIssue({ code: 'custom', path: ['tableName'], message: 'Enter the table' });
     }
     if (order.type === 'delivery' && !order.address) ctx.addIssue({ code: 'custom', path: ['address'], message: 'Enter the delivery address' });
-    if (order.paymentStatus !== 'unpaid' && !order.paymentMethod) ctx.addIssue({ code: 'custom', path: ['paymentMethod'], message: 'Pick how the customer paid' });
+    if (order.paymentStatus !== 'unpaid' && !order.paymentMethod) ctx.addIssue({ code: 'custom', path: ['paymentMethod'], message: order.paymentStatus === 'khata' ? 'Pick how they will pay' : 'Pick how the customer paid' });
     if (order.paymentStatus === 'khata' && !order.customerId) ctx.addIssue({ code: 'custom', path: ['paymentStatus'], message: 'Khata needs a customer. Pick one above first.' });
   })
   // "Pay later" keeps no method, even one picked before switching: it is chosen when the customer pays.
   .transform((order) => ({
     ...order,
+    tableId: order.type === 'dine_in' ? order.tableId : undefined,
+    tableName: order.type === 'dine_in' && !order.tableId ? order.tableName : undefined,
+    area: order.type === 'delivery' ? order.area : undefined,
+    address: order.type === 'delivery' ? order.address : undefined,
+    rider: order.type === 'delivery' ? order.rider : undefined,
+    deliveryFee: order.type === 'delivery' ? order.deliveryFee : 0,
+    newName: order.type === 'takeaway' || order.newPhone ? order.newName : undefined,
     paymentMethod: order.paymentStatus === 'unpaid' ? undefined : order.paymentMethod,
     serviceChargeType: order.type === 'dine_in' && order.serviceChargeValue > 0 ? order.serviceChargeType : null,
     serviceChargeValue: order.type === 'dine_in' ? order.serviceChargeValue : 0,

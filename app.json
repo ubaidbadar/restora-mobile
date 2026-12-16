@@ -25,7 +25,129 @@
         "monochromeImage": "./assets/brand/adaptive_monochrome.png",
         "backgroundColor": "#4F46E5"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/login"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/signup"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/verify-email"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/orders"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/orders/new"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/customers"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/tables"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/reservations"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/menu"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/more"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/today"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "pathPrefix": "/invite/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/printers"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/customer-receipt"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/kitchen-receipt"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/invoices"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/kitchen"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "pathPattern": "/customers/........................"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "pathPattern": "/orders/......................../edit"
+            }
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-router",
@@ -76,7 +198,8 @@
             "./assets/fonts/BricolageGrotesque-Bold.ttf"
           ]
         }
-      ]
+      ],
+      "./plugins/with_restora_credentials.js"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -2,8 +2,16 @@ appId: app.restora.live
 ---
 - launchApp:
     clearState: true
-- assertVisible: "Every order, every guest, one place."
+- extendedWaitUntil:
+    visible: "Every order, every guest, one place."
+    timeout: 45000
 - tapOn: "Sign in"
 - assertVisible: "Welcome back to Restora."
 - assertVisible: "Email"
 - assertVisible: "Password"
+- openLink: "restora://reset-password"
+- extendedWaitUntil:
+    visible: "Reset your password"
+    timeout: 15000
+- openLink: "restora://login"
+- assertVisible: "Welcome back to Restora."

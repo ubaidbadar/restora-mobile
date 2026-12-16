@@ -17,9 +17,9 @@ export default function RequestForm() {
         const { error } = await authClient.requestPasswordReset({ email: data.email, redirectTo: `${WEB_URL}/reset-password` });
         if (error) return onError(error.message ?? 'Could not send the code. Try again.');
         onSuccess('');
-        router.setParams({ email: data.email });
+        router.setParams({ email: data.email, error: '', token: '' });
       }}
-      fields={({ register, errors }) => (
+      fields={({ register, errors, onSubmit }) => (
         <Input
           label="Email"
           keyboardType="email-address"
@@ -28,6 +28,7 @@ export default function RequestForm() {
           autoCapitalize="none"
           autoComplete="email"
           textContentType="emailAddress"
+          onSubmitEditing={onSubmit}
           returnKeyType="send"
           required
           {...register('email')}
