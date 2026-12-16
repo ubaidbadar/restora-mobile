@@ -14,7 +14,7 @@ import lineDetails from '@/utils/line_details';
 import setQty from '@/utils/set_qty';
 
 const unitPrice = z.object({
-  price: z.string().trim().min(1, 'Enter a price').transform(Number).pipe(z.number().finite().min(0, 'Enter 0 or more')),
+  price: z.string().trim().min(1, 'Enter a price').transform(Number).pipe(z.number().min(0, 'Enter 0 or more')),
 });
 
 /** The lines in the cart. Reads `items` from the form and writes quantity changes back with setValue. */

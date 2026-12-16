@@ -14,7 +14,7 @@ const orderItem = z.object({
   name: z.string(),
   sizeName: z.string().optional(),
   addons: z.array(z.object({ name: z.string(), price: z.number() })).optional(),
-  price: z.number().finite().min(0),
+  price: z.number().min(0),
   menuPrice: z.number().optional(),
   savedPrice: z.number().optional(),
   priceOverridden: z.boolean().optional(),
@@ -41,7 +41,7 @@ const orderSchema = z
     // Delivery fee is only registered for delivery orders; an empty or missing amount is 0.
     deliveryFee: amountField.default(0),
     serviceChargeType: z.enum(['percentage', 'fixed']).default('percentage'),
-    serviceChargeValue: z.coerce.number().finite().min(0).default(0),
+    serviceChargeValue: z.coerce.number().min(0).default(0),
     discount: amountField.default(0),
     // Nothing picked until the customer pays: a radio group with none checked gives null.
     paymentMethod: z.preprocess((value) => value || undefined, z.enum(PAYMENT_METHODS).optional()),

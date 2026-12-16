@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import ORDER_TYPE_LABELS from '@/constants/order_type_labels';
+import paymentBreakdown from '@/utils/payment_breakdown';
 import PAYMENT_LABELS from '@/constants/payment_labels';
 import STATUS_LABELS from '@/constants/status_labels';
 import useAuthStore from '@/store/auth_store';
@@ -33,6 +34,7 @@ function receiptText(order: Order, restaurantName: string): string {
     order.paymentMethod ? `Tax (${order.taxRate}%): ${formatRs(order.tax)}` : 'Tax: added when paid',
     ...(order.deliveryFee ? [`Delivery: ${formatRs(order.deliveryFee)}`] : []),
     `Total: ${formatRs(order.total)}`,
+    order.payments?.length ? paymentBreakdown(order.payments).map(part => part.label + ' ' + part.value).join(' · ') :
     order.paymentMethod ? `${PAYMENT_LINES[order.paymentStatus]} ${PAYMENT_LABELS[order.paymentMethod]}` : 'Not paid yet',
     '',
     'Thank you!',
@@ -82,9 +84,15 @@ export default function OrderDetails({ order }: { order: Order }) {
       <View className="flex-row items-center justify-between gap-3">
         <Text className="text-base text-muted">Payment</Text>
         <Badge variant={order.paymentStatus === 'paid' ? 'success' : 'warning'}>
-          {[PAYMENT_TEXT[order.paymentStatus], order.paymentMethod && PAYMENT_LABELS[order.paymentMethod]].filter(Boolean).join(' · ')}
+          {[PAYMENT_TEXT[order.paymentStatus], order.payments?.length ? 'Split' : order.paymentMethod && PAYMENT_LABELS[order.paymentMethod]].filter(Boolean).join(' · ')}
         </Badge>
       </View>
+      {paymentBreakdown(order.payments).map((part, index) => (
+        <View key={index} className="flex-row justify-between gap-3">
+          <Text className="text-sm text-muted">{part.label}</Text>
+          <Text className="text-sm text-body">{part.value}</Text>
+        </View>
+      ))}
       <View className="gap-2">
         {customer?.phone && <WhatsAppLink phone={customer.phone} message={receiptText(order, restaurantName)}>Send receipt on WhatsApp</WhatsAppLink>}
         <Button variant="outline" size="lg" icon="print-outline" onPress={() => void printSlip(order, 'receipt')}>
