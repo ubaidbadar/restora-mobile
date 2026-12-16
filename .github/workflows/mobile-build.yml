@@ -49,6 +49,7 @@ jobs:
         run: |
           yarn add "expo-updates@$(node -p "require('./node_modules/expo/bundledNativeModules.json')['expo-updates']")" --ignore-scripts
           git diff -- package.json yarn.lock | gzip -c | base64 -w 100 | sed 's/^/lock-diff /'
+          grep -rn 'dragOffsetFromRight' node_modules/react-native-gesture-handler/src/components | head
 
   android:
     name: Build standalone Android APK
@@ -260,28 +261,30 @@ jobs:
           }).encode()
           with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=token_body)) as resp:
               access_token = json.load(resp)["access_token"]
-          edits = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.restora.live/edits"
-          def play(method, suffix=""):
-              request = urllib.request.Request(
-                  edits + suffix, method=method, data=b"{}" if method == "POST" else None,
-                  headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
-              )
-              with urllib.request.urlopen(request, timeout=30) as resp:
-                  return json.load(resp) if method != "DELETE" else None
-
-          # Read a consistent snapshot. Never commit this edit or change a track.
-          edit = "/" + urllib.parse.quote(play("POST")["id"], safe="")
+          api_base = os.environ.get("PLAY_API_BASE", "https://androidpublisher.googleapis.com/androidpublisher/v3")
+          def api(method, path, body=None):
+              headers = {"Authorization": f"Bearer {access_token}"}
+              if body is not None:
+                  headers["Content-Type"] = "application/json"
+              request = urllib.request.Request(f"{api_base}{path}", data=body, headers=headers, method=method)
+              with urllib.request.urlopen(request) as resp:
+                  raw = resp.read()
+                  return json.loads(raw) if raw else {}
+          # Play reads happen inside an edit session: open one, read, then discard it.
+          edit_id = api("POST", "/applications/app.restora.live/edits", b"{}")["id"]
           try:
-              codes = [
-                  int(code)
-                  for track in play("GET", edit + "/tracks").get("tracks", [])
-                  for release in track.get("releases", [])
-                  for code in release.get("versionCodes", [])
-              ]
-              for kind in ("bundles", "apks"):
-                  codes.extend(int(item["versionCode"]) for item in play("GET", edit + "/" + kind).get(kind, []))
+              tracks = api("GET", f"/applications/app.restora.live/edits/{edit_id}/tracks").get("tracks", [])
+              bundles = api("GET", f"/applications/app.restora.live/edits/{edit_id}/bundles").get("bundles", [])
+              apks = api("GET", f"/applications/app.restora.live/edits/{edit_id}/apks").get("apks", [])
           finally:
-              play("DELETE", edit)
+              api("DELETE", f"/applications/app.restora.live/edits/{edit_id}")
+          codes = [
+              int(code)
+              for track in tracks
+              for release in track.get("releases", [])
+              for code in release.get("versionCodes", [])
+          ]
+          codes += [int(item["versionCode"]) for item in bundles + apks]
           if not codes:
               sys.exit("::error::No existing Play version codes found; refusing to guess the next code.")
           next_code = max(codes) + 1
