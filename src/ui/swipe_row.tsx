@@ -48,10 +48,13 @@ const renderAction = (action: SwipeAction) =>
 export default function SwipeRow({ start, end, children }: SwipeRowProps) {
   return (
     <Swipeable
-      friction={1.5}
-      overshootFriction={8}
-      leftThreshold={48}
-      rightThreshold={48}
+      dragOffsetFromLeft={38}
+      dragOffsetFromRight={-38}
+      friction={1.7}
+      overshootLeft={false}
+      overshootRight={false}
+      leftThreshold={64}
+      rightThreshold={64}
       containerStyle={{ overflow: 'hidden', borderRadius: 12 }}
       renderLeftActions={start && renderAction(start)}
       renderRightActions={end && renderAction(end)}

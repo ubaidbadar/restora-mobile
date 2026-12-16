@@ -45,11 +45,6 @@ jobs:
       - run: corepack enable
       - run: yarn install --frozen-lockfile
       - run: yarn verify
-      - name: Resolve SDK-compatible updates dependency changes for review
-        run: |
-          yarn add "expo-updates@$(node -p "require('./node_modules/expo/bundledNativeModules.json')['expo-updates']")" --ignore-scripts
-          git diff -- package.json yarn.lock | gzip -c | base64 -w 100 | sed 's/^/lock-diff /'
-          grep -rn 'dragOffsetFromRight' node_modules/react-native-gesture-handler/src/components | head
 
   android:
     name: Build standalone Android APK
@@ -104,22 +99,7 @@ jobs:
       # Gradle's task cache alone does not persist the native compiler's objects.
       # Only main writes shared entries. PRs can restore them without signing data.
       - name: Resolve public Google OAuth client for Android
-        run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          let id = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
-          if (!id && process.env.GOOGLE_SERVICES_JSON) {
-            const config = JSON.parse(fs.readFileSync(process.env.GOOGLE_SERVICES_JSON, 'utf8'));
-            const app = config.client?.find(c => c.client_info?.android_client_info?.package_name === 'app.restora.live');
-            id = app?.oauth_client?.find(c => c.client_type === 3)?.client_id;
-          }
-          if (id) {
-            if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)) throw new Error('Invalid Google web client ID');
-            fs.appendFileSync(process.env.GITHUB_ENV, 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=' + id + '\n');
-          } else {
-            console.log('No native web client ID. Google sign-in will use the browser if enabled by Restora.');
-          }
-          NODE
+        run: node scripts/google_client.cjs
 
       - name: Prepare Android compiler cache
         id: compiler
@@ -151,9 +131,19 @@ jobs:
           restore-keys: |
             android-cc-v1-${{ runner.os }}-${{ runner.arch }}-
 
+      - name: Select the internal Android runtime
+        run: |
+          runtime=$(bash scripts/android_runtime.sh)
+          if [ "$PLAY_BUILD" != true ]; then runtime="qa-$runtime"; fi
+          echo "RESTORA_ANDROID_RUNTIME=$runtime" >> "$GITHUB_ENV"
+
       - name: Generate Android project locally
         run: |
           npx expo prebuild --platform android --non-interactive --clean
+          if [ -n "$RESTORA_ANDROID_RUNTIME" ]; then
+            grep -q 'expo.modules.updates.EXPO_UPDATE_URL' android/app/src/main/AndroidManifest.xml
+            grep -q "$RESTORA_ANDROID_RUNTIME" android/app/src/main/res/values/strings.xml
+          fi
           grep -q 'asset_statements' android/app/src/main/AndroidManifest.xml
           grep -q 'app.restora.live/.well-known/assetlinks.json' android/app/src/main/res/values/strings.xml
           grep -q 'android:autoVerify="true"' android/app/src/main/AndroidManifest.xml
