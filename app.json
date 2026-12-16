@@ -99,6 +99,26 @@
               "scheme": "https",
               "host": "app.restora.live",
               "pathPrefix": "/invite/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/printers"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/customer-receipt"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/kitchen-receipt"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/settings/staff"
             }
           ]
         }
@@ -153,7 +173,8 @@
             "./assets/fonts/BricolageGrotesque-Bold.ttf"
           ]
         }
-      ]
+      ],
+      "./plugins/with_restora_credentials.js"
     ],
     "experiments": {
       "typedRoutes": true,

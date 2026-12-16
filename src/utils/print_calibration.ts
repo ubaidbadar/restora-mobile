@@ -10,7 +10,7 @@ const calibration = {
   defaults: schema.parse({}),
   apply(html: string, value: z.infer<typeof schema>) {
     const { top, bottom, left, right } = value.margins;
-    const ink = value.darkerText ? 'body,body *{color:#000!important} .cancel-banner{color:#fff!important;background:#000!important}' : '';
+    const ink = value.darkerText ? 'body,body *{color:#000!important} .cancel-banner,.status-pill--updated,.diff-tag--add,.diff-tag--add *{color:#fff!important;background:#000!important}' : '';
     const css = '<style>body{box-sizing:border-box!important;padding:' + [top, right, bottom, left].join('mm ') + 'mm!important}' + ink + '</style>';
     return html.replace('</head>', css + '</head>');
   },

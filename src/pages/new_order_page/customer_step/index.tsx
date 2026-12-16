@@ -23,6 +23,10 @@ export default function CustomerStep({ setValue, picked }: FormComponentProps & 
 
   /** A saved customer; or, without internet, a new one the server saves when the order arrives (`newName`, `newPhone`). */
   const pick = (chosen: Customer | null, offline = false) => {
+    if (customer && customer._id !== chosen?._id) {
+      setValue('address', undefined);
+      setValue('area', undefined);
+    }
     setValue('customerId', chosen && !offline ? chosen._id : undefined, { shouldDirty: true });
     setValue('newName', offline ? chosen?.name : undefined);
     setValue('newPhone', offline ? chosen?.phone : undefined);

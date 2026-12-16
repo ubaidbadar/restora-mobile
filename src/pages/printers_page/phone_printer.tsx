@@ -9,7 +9,10 @@ import toast from '@/utils/toast';
 
 export default function PhonePrinter() {
   const [current, setCurrent] = useState<Awaited<ReturnType<typeof preferences.read>>>();
-  useEffect(() => { void preferences.read().then(setCurrent); }, []);
+  useEffect(() => {
+    void preferences.read().then(setCurrent);
+    return preferences.subscribe(setCurrent);
+  }, []);
   if (!current) return null;
   return (
     <FormSheet
@@ -18,7 +21,6 @@ export default function PhonePrinter() {
       defaultValues={current}
       onSave={async (values) => {
         await preferences.save(values);
-        setCurrent(await preferences.read());
         toast.success('Print settings saved');
       }}
       fields={(form) => (

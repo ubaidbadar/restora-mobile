@@ -28,7 +28,8 @@ export default function restoraLink(path: string) {
       }
       return '/open?' + params.toString();
     }
-    const page = route.slice(1).replace(/^more\//, '');
+    if (route === '/settings/customer-receipt' || route === '/settings/kitchen-receipt') return '/open?target=' + route.slice(10);
+    const page = route.slice(1).replace(/^(more|settings)\//, '');
     if (['orders', 'customers', 'tables', 'menu', 'reservations', 'today', 'staff', 'printers', 'more'].includes(page)) return '/open?target=' + page;
     return '/';
   } catch {

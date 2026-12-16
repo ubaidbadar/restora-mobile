@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Text } from 'react-native';
 import { z } from 'zod';
 import type RestaurantSettings from '@shared/restaurant_settings';
@@ -38,10 +39,26 @@ async function save(section: 'receipt' | 'kitchen', changes: Record<string, unkn
   if (settings) store.setSettings({ ...settings, ...data });
 }
 
+function ReceiptRow({ open, kind, value }: { open: () => void; kind: 'customer' | 'kitchen'; value: string }) {
+  const { receipt } = useLocalSearchParams<{ receipt?: string }>();
+  useEffect(() => {
+    if (receipt === kind) {
+      router.setParams({ receipt: '' });
+      open();
+    }
+  }, [receipt, kind, open]);
+  return kind === 'customer'
+    ? <MoreRow first icon="receipt-outline" label="Customer receipt" value={value} onPress={open} />
+    : <MoreRow icon="restaurant-outline" label="Kitchen receipt" value={value} onPress={open} />;
+}
+
 export default function ReceiptSettings() {
   const settings = useAuthStore(state => state.me?.workplace?.settings);
   const [local, setLocal] = useState<Awaited<ReturnType<typeof preferences.read>>>();
-  useEffect(() => { void preferences.read().then(setLocal); }, []);
+  useEffect(() => {
+    void preferences.read().then(setLocal);
+    return preferences.subscribe(setLocal);
+  }, []);
   if (!settings || !local) return null;
   const receipt = { ntn: '', strn: '', footer: '', showVerificationQr: false, ...settings.receipt };
   const layout = settings.kitchen?.layout ?? 'standard';
@@ -53,7 +70,6 @@ export default function ReceiptSettings() {
           if (Object.keys(changes).length) await save('receipt', changes);
           const next = { ...await preferences.read(), layout: values.layout, width: values.width };
           await preferences.save(next);
-          setLocal(next);
           toast.success('Customer receipt saved');
         }}
         fields={({ register, errors, watch }) => (
@@ -70,7 +86,7 @@ export default function ReceiptSettings() {
             <Button variant="outline" onPress={() => void printOrder(sample(), 'receipt', { ...watch('receipt'), layout: watch('layout'), paper: watch('width') })}>Preview and print sample</Button>
           </>
         )}
-        component={({ open }) => <MoreRow first icon="receipt-outline" label="Customer receipt" value={local.layout === 'light' ? 'Light' : 'Professional'} onPress={open} />}
+        component={({ open }) => <ReceiptRow kind="customer" value={local.layout === 'light' ? 'Light' : 'Professional'} open={open} />}
       />
       <FormSheet title="Kitchen receipt" schema={kitchen} defaultValues={{ kitchen: { layout }, width: local.width, ticket: 'new' }}
         onSave={async values => {
@@ -87,7 +103,7 @@ export default function ReceiptSettings() {
             <Button variant="outline" onPress={() => void printOrder(sample(watch('ticket')), 'kitchen', { kitchenLayout: watch('kitchen.layout'), paper: watch('width') })}>Preview and print sample</Button>
           </>
         )}
-        component={({ open }) => <MoreRow icon="restaurant-outline" label="Kitchen receipt" value={layout === 'lite' ? 'Light' : 'Standard'} onPress={open} />}
+        component={({ open }) => <ReceiptRow kind="kitchen" value={layout === 'lite' ? 'Light' : 'Standard'} open={open} />}
       />
     </MoreSection>
   );

@@ -7,6 +7,7 @@ import DashboardFilter from './dashboard_filter';
 import Skeleton from '@/ui/skeleton';
 import dayKey from '@/utils/day_key';
 import formatDayRange from '@/utils/format_day_range';
+import LoadFailed from '@/components/load_failed';
 import PageHeader from '@/components/page_header';
 import TabScreen from '@/components/tab_screen';
 import TodayNumbers from './today_numbers';
@@ -14,7 +15,7 @@ import TodayNumbers from './today_numbers';
 
 /** The picked days' numbers (today at first) for the working branch or, for people allowed to, all branches; and customers who need a nudge. */
 export default function TodayPage() {
-  const { data, loading, refreshing, options, get } = useGet<DashboardAnswer>('/dashboard', { params: { scope: 'branch', from: dayKey(), to: dayKey() } });
+  const { data, loading, refreshing, options, get, error } = useGet<DashboardAnswer>('/dashboard', { params: { scope: 'branch', from: dayKey(), to: dayKey() } });
   const workplace = useAuthStore.getState().me?.workplace;
   const { scope, from, to }: { scope: string; from: string; to: string } = options.params;
   const isToday = from === to && to === dayKey();
@@ -36,7 +37,7 @@ export default function TodayPage() {
             allowedAll={manyBranches && can(workplace, 'reports:view_all_branches')}
             apply={(params) => get({ params })} />
         </PageHeader>
-      {data && !loading ? (
+      {error ? <LoadFailed what="the dashboard" onRetry={() => get()} /> : data && !loading ? (
         <TodayNumbers data={data} scope={scope} isToday={isToday} />
       ) : (
         <View accessibilityLabel="Loading the numbers" className="gap-4">
