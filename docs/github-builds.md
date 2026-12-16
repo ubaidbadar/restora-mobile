@@ -7,10 +7,10 @@ service and does not incur Expo EAS Build queue/priority charges.
 
 - **APK:** `Restora-android.apk`, a standalone release build that does not
   require an Expo/Metro development server.
-- **Branches:** `main`, `dev`, `stage`, or manual Actions → Run workflow.
-- **iOS:** not built by this workflow for now.
-- **Play Store:** the separate `play-release.yml` publishes an AAB from
-  `stage` and `main`; it is unchanged.
+- **APK builds** run manually or as part of Android testing. Emulator-only APKs target x86_64. Use the manual standalone build for phones.
+- **Play Store** receives only internal releases on pushes to main. A single Gradle invocation generates the signed APK and AAB. The upload waits for verification and authenticated Maestro checks on that APK.
+- **Pull requests** run one verification and emulator pipeline. Direct pushes to dev and stage have no publisher.
+- **iOS** is outside this workflow.
 
 Expo is still the JavaScript/native framework, and the Expo **Push API** remains
 available to the backend for phone notifications. No Expo EAS cloud build is used.
@@ -89,10 +89,7 @@ but the APK no longer uses the Expo paid build queue.
 - **App cannot reach backend:** Review `EXPO_PUBLIC_API_URL` and backend
   accessibility; production defaults to `https://restora.live`.
 - **Cannot install over existing app:** Signing key or Android package ID
-  mismatch. `stage` currently has a different Android package name from
-  `main`/`dev`, and the workflow does not alter it.
-- **Google Play AAB fails:** The separate `play-release.yml` Gradle job has
-  its own build and publishing steps; errors there are independent of the
-  downloadable APK job.
+  mismatch. Compare the package and signing certificate before installing an update.
+- **Google Play AAB fails:** check signing, authenticated Maestro credentials, Play access, and the version code in the release run.
 
 Reference: https://docs.expo.dev/guides/local-app-production/
