@@ -86,6 +86,7 @@ jobs:
       KEY_ALIAS: ${{ github.event_name == 'push' && secrets.KEY_ALIAS || '' }}
       KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.KEY_PASSWORD || '' }}
       GOOGLE_SERVICES_JSON: ${{ github.event_name == 'push' && secrets.GOOGLE_SERVICES_JSON || '' }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ github.event_name == 'push' && secrets.GOOGLE_SERVICE_ACCOUNT_JSON || '' }}
 
   android:
     name: Test the standalone APK on Android
