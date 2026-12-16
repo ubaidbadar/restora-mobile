@@ -3,8 +3,8 @@
 ## Automated checks
 
 - `yarn verify` runs TypeScript, Expo ESLint and the repository-specific rules in `scripts/check_rules.sh`.
-- `.github/workflows/mobile-e2e.yml` runs verification, creates a debug APK, starts an Android API 34 emulator and runs Maestro UI flows.
-- The guest flow checks the welcome/sign-in screens on every CI run.
+- `.github/workflows/mobile-e2e.yml` runs verification, builds a standalone release APK (x86_64 for emulator-only runs), starts an Android API 34 emulator and runs Maestro UI flows.
+- The guest flow checks the welcome/sign-in screens on pull requests, nightly runs and main releases.
 - When `RESTORA_E2E_EMAIL` and `RESTORA_E2E_PASSWORD` are configured, CI also signs in, opens Orders and opens New Order.
 - The Play Store release workflow calls the same reusable workflow with authenticated testing required. A Play upload cannot begin unless the signed-in mobile journey passes.
 

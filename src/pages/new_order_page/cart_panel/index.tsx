@@ -5,6 +5,7 @@ import AmountField from '@/ui/amount_field';
 import Can from '@/components/can';
 import fieldError from '@/utils/field_error';
 import CartLines from './cart_lines';
+import ServiceChargeField from './service_charge_field';
 import OrderTotals from './order_totals';
 import OrderTypePicker from './order_type_picker';
 import PaymentPicker from './payment_picker';
@@ -38,6 +39,7 @@ export default function CartPanel({ editing, heading = true, ...props }: FormCom
           <Can permission="orders:discount">
             <AmountField label="Discount" {...props.register('discount')} error={fieldError(props.errors, 'discount')} />
           </Can>
+          <ServiceChargeField {...props} />
           <OrderTotals {...props} />
         </>
       )}

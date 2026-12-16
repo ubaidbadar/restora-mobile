@@ -1,28 +1,64 @@
 name: Build Android APK (GitHub runner)
 
 on:
-  push:
-    branches: [main, dev, stage]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      emulator_only:
+        type: boolean
+        default: false
+      api_url:
+        type: string
+        default: ''
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      KEYSTORE_PASSWORD:
+        required: false
+      KEY_ALIAS:
+        required: false
+      KEY_PASSWORD:
+        required: false
+      GOOGLE_SERVICES_JSON:
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  verify:
+    name: Typecheck, lint and repository rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+      - run: corepack enable
+      - run: yarn install --frozen-lockfile
+      - run: yarn verify
+
   android:
     name: Build standalone Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       CI: "1"
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+      PLAY_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      EMULATOR_ONLY: ${{ inputs.emulator_only || false }}
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
       EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://app.restora.live' }}
 
     steps:
+      - name: Validate API URL
+        run: '[[ "$EXPO_PUBLIC_API_URL" == https://* ]] || exit 1'
+
       - name: Check out source
         uses: actions/checkout@v4
 
@@ -38,11 +74,15 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Cache Gradle dependencies and reusable task outputs
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - run: corepack enable
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Verify app
-        run: yarn verify
 
       - name: Write optional Firebase config for Android notifications
         env:
@@ -71,6 +111,10 @@ jobs:
           for value in "$ANDROID_KEYSTORE_BASE64" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
             if [ -n "$value" ]; then count=$((count + 1)); fi
           done
+          if [ "$PLAY_BUILD" = true ] && [ "$count" -ne 4 ]; then
+            echo "::error::Play requires all four upload signing secrets."
+            exit 1
+          fi
           if [ "$count" -eq 0 ]; then
             echo "::notice::No release keystore configured. The APK will use temporary Android debug signing."
             exit 0
@@ -113,12 +157,20 @@ jobs:
           fs.writeFileSync(filename, source);
           NODE
 
-      - name: Build standalone Android release APK
+      - name: Build release outputs in one Gradle invocation
+        working-directory: android
         run: |
-          # No inline modules are configured in Restora; force a valid empty JSON
-          # list to avoid the SDK 58 autolinking JSON parse failure seen in Gradle.
-          cd android
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace '-Pexpo.inlineModules.watchedDirectories=[]'
+          set -euo pipefail
+          tasks=(:app:assembleRelease)
+          if [[ "$PLAY_BUILD" == true ]]; then
+            test "${USE_RELEASE_KEY:-}" = true
+            grep -Eq 'versionCode [0-9]+' app/build.gradle
+            sed -i -E "s/versionCode [0-9]+/versionCode $GITHUB_RUN_NUMBER/" app/build.gradle
+            tasks+=(:app:bundleRelease)
+          elif [[ "$EMULATOR_ONLY" == true ]]; then
+            tasks+=(-PreactNativeArchitectures=x86_64)
+          fi
+          ./gradlew "${tasks[@]}" --parallel --build-cache --stacktrace '-Pexpo.inlineModules.watchedDirectories=[]'
 
       - name: Validate Android APK
         run: |
@@ -134,4 +186,28 @@ jobs:
           name: Restora-android-${{ github.run_number }}
           path: artifacts/Restora-android.apk
           if-no-files-found: error
-          retention-days: 30
+          compression-level: 0
+          retention-days: 7
+
+      - name: Verify signed bundle
+        if: env.PLAY_BUILD == 'true'
+        run: |
+          bundle=android/app/build/outputs/bundle/release/app-release.aab
+          unzip -tqq "$bundle"
+          jarsigner -verify "$bundle" | grep 'jar verified'
+          keytool -printcert -jarfile "$bundle" | grep -F 'SHA256:' > "$RUNNER_TEMP/bundle.cert"
+          keytool -list -v -keystore android/app/upload-keystore.keystore -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" | grep -F 'SHA256:' > "$RUNNER_TEMP/key.cert"
+          diff -w "$RUNNER_TEMP/key.cert" "$RUNNER_TEMP/bundle.cert"
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+
+      - name: Save internal bundle
+        if: env.PLAY_BUILD == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: internal-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
