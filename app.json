@@ -155,7 +155,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/brand/splash.png",
-          "imageWidth": 120,
+          "imageWidth": 96,
           "backgroundColor": "#F6F7F9",
           "dark": {
             "backgroundColor": "#0B0F19"
@@ -166,7 +166,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/brand/adaptive_monochrome.png",
+          "icon": "./assets/brand/notification_icon.png",
           "color": "#4F46E5",
           "defaultChannel": "guests"
         }
