@@ -1,3 +1,4 @@
+import calibration from './print_calibration';
 import styles from './print_invoice_styles';
 import jakarta from './print_plus_jakarta_sans';
 import jetbrains from './print_jetbrains_mono';
@@ -37,6 +38,7 @@ const invoiceStyles = `
 type ReceiptLayout = 'light' | 'professional';
 
 interface ReceiptHeader {
+  kitchenLayout?: 'standard' | 'lite';
   layout?: ReceiptLayout;
   restaurant?: string;
   logo?: string;
@@ -52,7 +54,7 @@ function buildPrintHtml(order: Order, kind: 'kitchen' | 'receipt', width: 32 | 4
   const professional = kind === 'receipt' && (override?.layout ?? 'light') === 'professional';
   const workplace = useAuthStore.getState().me?.workplace;
   const settings = workplace?.settings;
-  if (kind === 'kitchen') return buildKitchenPrintHtml(order, width, settings?.kitchen?.layout ?? 'standard');
+  if (kind === 'kitchen') return buildKitchenPrintHtml(order, width, override?.kitchenLayout ?? settings?.kitchen?.layout ?? 'standard');
   const branch = workplace?.branch;
   const receipt = settings?.receipt ?? {};
   const where = [ORDER_TYPE_LABELS[order.type], order.tableName && 'Table ' + order.tableName].filter(Boolean).join(' · ');
@@ -171,11 +173,11 @@ function buildPrintHtml(order: Order, kind: 'kitchen' | 'receipt', width: 32 | 4
     </article>`);
 }
 
-export default async function printOrder(order: Order, kind: 'kitchen' | 'receipt') {
+export default async function printOrder(order: Order, kind: 'kitchen' | 'receipt', sample?: ReceiptHeader & { paper?: '58' | '80' }) {
   try {
-    const { width, layout } = await preferences.read();
-    const html = buildPrintHtml(order, kind, width === '58' ? 32 : 48, { layout });
-    await Print.printAsync({ html });
+    const { width, layout, calibration: saved } = await preferences.read();
+    const html = buildPrintHtml(order, kind, (sample?.paper ?? width) === '58' ? 32 : 48, { layout, ...sample });
+    await Print.printAsync({ html: calibration.apply(html, saved) });
   } catch {
     toast.error('Could not open printing');
   }

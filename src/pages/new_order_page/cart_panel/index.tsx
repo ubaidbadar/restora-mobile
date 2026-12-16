@@ -28,7 +28,7 @@ export default function CartPanel({ editing, heading = true, ...props }: FormCom
       <CartLines {...props} />
       {itemCount > 0 && (
         <>
-          <OrderTypePicker {...props} />
+          <OrderTypePicker editing={editing} {...props} />
           {/* A placed order is paid from the board, so editing leaves payment out. Without the payment permission it
               starts as Pay later; each part shows only to people the server lets use it. */}
           {!editing && (

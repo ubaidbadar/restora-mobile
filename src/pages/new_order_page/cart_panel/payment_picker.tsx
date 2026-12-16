@@ -23,7 +23,7 @@ const METHODS = PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_LABELS[v
  * asked only when they pay now or go on khata.
  */
 export default function PaymentPicker({ control, register, errors }: FormComponentProps) {
-  const [status, customerId, newName] = useWatch({ control, name: ['paymentStatus', 'customerId', 'newName'] });
+  const [status, customerId] = useWatch({ control, name: ['paymentStatus', 'customerId'] });
   const error = fieldError(errors, 'paymentStatus') ?? fieldError(errors, 'paymentMethod');
 
   return (
@@ -36,7 +36,7 @@ export default function PaymentPicker({ control, register, errors }: FormCompone
           <Chips {...register('paymentMethod')} options={METHODS} wrap />
         </View>
       )}
-      {status === 'khata' && !customerId && !newName && !error && (
+      {status === 'khata' && !customerId && !error && (
         <View className="flex-row items-center gap-2 rounded-control bg-warning-50 px-3 py-2">
           <Icon name="person-outline" size={16} className="accent-warning-800" />
           <Text className="flex-1 text-sm font-medium text-warning-800">Khata needs a customer: pick one at the top.</Text>

@@ -7,14 +7,15 @@ import toast from './toast';
 
 /** Online slips use the desktop queue; offline slips use the phone's print dialog. */
 export default async function printSlip(order: Order, kind: 'kitchen' | 'receipt') {
-  if (order.pendingSync || order.paymentPendingSync || !useOutboxStore.getState().online) {
+  const saved = await preferences.read();
+  if (saved.destination === 'device' || order.pendingSync || order.paymentPendingSync || !useOutboxStore.getState().online) {
     await printOrder(order, kind);
     return;
   }
   const localCopy = kind === 'kitchen' ? { ...order, dailyToken: String(order.dailyToken) + ' REPRINT' } : order;
   let accepted = false;
   try {
-    const layout = kind === 'receipt' ? { layout: (await preferences.read()).layout } : {};
+    const layout = kind === 'receipt' ? { layout: saved.layout } : {};
     const { data } = await api.post<{ queued: number; jobIds?: string[] }>('/print-jobs', { orderId: order._id, kind, ...layout });
     if (data.queued > 0) {
       accepted = true;
