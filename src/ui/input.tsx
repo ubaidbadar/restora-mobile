@@ -4,11 +4,12 @@ import type InputProps from '@/types/input_props';
 import formInputBaseClasses from '@/utils/form_input_base_classes';
 import FieldShell from './field_shell';
 
-function InputView({ label, hint, error, required, trailing, multiline, ...props }: InputProps) {
+function InputView({ inputRef, label, hint, error, required, trailing, multiline, ...props }: InputProps) {
   return (
     <FieldShell label={label} required={required} hint={hint} error={error}>
       <View className={`${formInputBaseClasses} ${multiline ? 'items-start' : ''} ${error ? 'border-danger-600' : 'border-border-strong'}`}>
         <TextInput
+          ref={inputRef}
           accessibilityLabel={label}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : 'center'}
@@ -31,6 +32,7 @@ function RegisteredInput({ name, control, onChangeText, onBlur, ...props }: Inpu
   return (
     <InputView
       {...props}
+      inputRef={field.ref}
       value={field.value === undefined || field.value === null ? '' : String(field.value)}
       onChangeText={(text) => {
         field.onChange(text);

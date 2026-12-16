@@ -1,6 +1,5 @@
-import * as Linking from 'expo-linking';
+import openExternal from '@/utils/open_external';
 import Button from '@/ui/button';
-import toast from '@/utils/toast';
 import waLink from '@/utils/wa_link';
 
 interface WhatsAppLinkProps {
@@ -20,7 +19,7 @@ export default function WhatsAppLink({ phone, message, children, onOpen }: Whats
       icon="logo-whatsapp"
       onPress={() => {
         onOpen?.();
-        Linking.openURL(waLink(phone, message)).catch(() => toast.error('WhatsApp is not installed on this phone'));
+        void openExternal(waLink(phone, message));
       }}
     >
       {children}

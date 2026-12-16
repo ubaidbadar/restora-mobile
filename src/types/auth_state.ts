@@ -6,6 +6,8 @@ import type Branch from './branch';
 export default interface AuthState {
   me: Me | null | undefined;
   terminal: boolean;
+  /** One pending destination in memory. Never persisted with /me. */
+  pendingLink?: { path: '/open' | '/invitation'; params: Record<string, string>; expires: number };
   setMe: (me: Me | null, terminal?: boolean) => void;
   /** Changes part of where they work, e.g. `{ hasPin: true }` after setting a PIN. */
   setWorkplace: (changes: Partial<Workplace>) => void;

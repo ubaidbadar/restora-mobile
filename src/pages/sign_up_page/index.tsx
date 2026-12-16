@@ -37,17 +37,21 @@ export default function SignUpPage() {
           onSuccess('');
           router.replace({ pathname: '/check_email', params: { email: data.email } });
         }}
-        fields={({ register, errors }) => (
+        fields={({ register, errors, setFocus, onSubmit }) => (
           <>
-            <Input label="Your name" autoComplete="name" textContentType="name" autoCapitalize="words" returnKeyType="next" required {...register('name')} error={fieldError(errors, 'name')} />
+            <Input label="Your name" submitBehavior="submit" onSubmitEditing={() => setFocus('email')} autoComplete="name" textContentType="name" autoCapitalize="words" returnKeyType="next" required {...register('name')} error={fieldError(errors, 'name')} />
             <Input
               label="Email"
               keyboardType="email-address"
               autoCorrect={false}
               spellCheck={false}
               autoCapitalize="none"
-              autoComplete="email"
-              textContentType="emailAddress"
+              autoComplete="username"
+              textContentType="username"
+              importantForAutofill="yes"
+              testID="auth-email"
+              submitBehavior="submit"
+              onSubmitEditing={() => setFocus('password')}
               returnKeyType="next"
               required
               {...register('email')}
@@ -58,7 +62,7 @@ export default function SignUpPage() {
               hint="At least 8 characters."
               autoComplete="new-password"
               textContentType="newPassword"
-              returnKeyType="go"
+              testID="auth-password" onSubmitEditing={onSubmit} returnKeyType="go"
               required
               {...register('password')}
               error={fieldError(errors, 'password')}

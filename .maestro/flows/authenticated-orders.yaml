@@ -18,12 +18,13 @@ appId: app.restora.live
 - inputText: ${E2E_PASSWORD}
 - hideKeyboard
 - tapOn:
-    text: "Sign in"
-    index: 1
+    id: "auth-submit"
 - extendedWaitUntil:
     visible: "Orders"
     timeout: 60000
-- tapOn: "New order"
+- tapOn:
+    id: "order-new"
 - extendedWaitUntil:
-    visible: "Add customer.*"
+    visible:
+      id: "order-add-customer"
     timeout: 30000

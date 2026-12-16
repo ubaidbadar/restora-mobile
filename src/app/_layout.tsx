@@ -1,7 +1,7 @@
 import '@/global.css';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import {
   InstrumentSans_400Regular,
@@ -67,8 +67,24 @@ export default function RootLayout() {
           {/* Above the tabs: taking an order gets the whole screen (app/order/_layout). */}
           <Stack.Screen name="order" />
         </Stack.Protected>
+        <Stack.Screen name="open" />
+        <Stack.Screen name="invitation" />
       </Stack>
+      <ResumeLink />
       <Snackbar />
     </ThemeRoot>
   );
+}
+
+function ResumeLink() {
+  const pending = useAuthStore((state) => state.pendingLink);
+  const me = useAuthStore((state) => state.me);
+  useEffect(() => {
+    if (!pending || !me) return;
+    const workplace = me.workplace;
+    if (pending.path === '/open' && (!workplace || (workplace.isPrimaryOwner && !workplace.settings.taxSet))) return;
+    useAuthStore.setState({ pendingLink: undefined });
+    if (pending.expires > Date.now()) router.replace({ pathname: pending.path, params: pending.params });
+  }, [pending, me]);
+  return null;
 }

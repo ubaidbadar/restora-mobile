@@ -10,6 +10,9 @@ export default function PasswordInput(props: InputProps) {
     <Input
       autoCapitalize="none"
       autoCorrect={false}
+      spellCheck={false}
+      importantForAutofill="yes"
+      passwordRules={props.autoComplete === 'new-password' ? 'minlength: 8; maxlength: 128;' : undefined}
       {...props}
       secureTextEntry={!shown}
       trailing={<IconButton icon={shown ? 'eye-off-outline' : 'eye-outline'} label={shown ? 'Hide password' : 'Show password'} size="sm" className="me-1.5" onPress={() => setShown(!shown)} />}

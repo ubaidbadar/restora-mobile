@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
-import * as Linking from 'expo-linking';
+import openExternal from '@/utils/open_external';
 import can from '@shared/can';
 import FormSheet from '@/components/form_sheet';
 import ReservationFields from '@/components/reservation_fields';
@@ -61,7 +61,7 @@ export default function ReservationRow({ reservation, onSaved }: ReservationRowP
       party: reservation.partySize,
       restaurant: workplace?.restaurant.name ?? '',
     });
-    void Linking.openURL(waLink(phone!, text));
+    void openExternal(waLink(phone!, text));
   };
 
   const cancel = async () => {

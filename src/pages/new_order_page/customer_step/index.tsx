@@ -36,7 +36,7 @@ export default function CustomerStep({ setValue, picked }: FormComponentProps & 
         customer ? (
           <CustomerMatchCard customer={customer} onChange={open} onClear={() => pick(null)} />
         ) : (
-          <Pressable accessibilityRole="button" accessibilityHint="Optional for walk-ins" onPress={open} className="min-h-13 flex-row items-center gap-3 rounded-control border border-border bg-surface px-3 active:bg-sunken">
+          <Pressable testID="order-add-customer" accessibilityRole="button" accessibilityLabel="Add customer" accessibilityHint="Optional for walk-ins" onPress={open} className="min-h-13 flex-row items-center gap-3 rounded-control border border-border bg-surface px-3 active:bg-sunken">
             <Icon name="person-add-outline" size={20} className="accent-accent-text" />
             <Text className="flex-1 text-base font-medium text-ink">
               Add customer <Text className="text-sm font-normal text-muted">· optional for walk-ins</Text>

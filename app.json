@@ -25,7 +25,84 @@
         "monochromeImage": "./assets/brand/adaptive_monochrome.png",
         "backgroundColor": "#4F46E5"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/login"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/signup"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/verify-email"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/orders"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/orders/new"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/customers"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/tables"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/reservations"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/menu"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/more"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "path": "/today"
+            },
+            {
+              "scheme": "https",
+              "host": "app.restora.live",
+              "pathPrefix": "/invite/"
+            }
+          ]
+        }
+      ]
     },
     "plugins": [
       "expo-router",

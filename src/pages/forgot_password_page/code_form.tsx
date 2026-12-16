@@ -8,23 +8,27 @@ import toast from '@/utils/toast';
 import codeSchema from './code_schema';
 
 /** The emailed code and the new password; then they sign in with it. */
-export default function CodeForm({ email }: { email: string }) {
+export default function CodeForm({ email, token }: { email: string; token?: string }) {
   return (
     <AuthForm
-      schema={codeSchema}
+      schema={token ? codeSchema.pick({ password: true }) : codeSchema}
       submitLabel="Save new password"
       busyLabel="Saving…"
       onSubmit={async ({ data, onSuccess, onError }) => {
-        const { error } = await authClient.emailOtp.resetPassword({ email, otp: data.code, password: data.password });
+        const { error } = token
+          ? await authClient.resetPassword({ token, newPassword: data.password })
+          : await authClient.emailOtp.resetPassword({ email, otp: data.code, password: data.password });
         if (error) return onError(error.message ?? 'Could not change the password. Try again.');
         onSuccess('');
         toast.success('Password changed. Sign in with the new one.');
-        router.dismissTo('/sign_in');
+        router.replace('/sign_in');
       }}
-      fields={({ register, errors }) => (
+      fields={({ register, errors, setFocus, onSubmit }) => (
         <>
-          <Input
+          {!token && <Input
             label="Code"
+            submitBehavior="submit"
+            onSubmitEditing={() => setFocus('password')}
             keyboardType="number-pad"
             autoComplete="one-time-code"
             textContentType="oneTimeCode"
@@ -34,8 +38,9 @@ export default function CodeForm({ email }: { email: string }) {
             required
             {...register('code')}
             error={fieldError(errors, 'code')}
-          />
+          />}
           <PasswordInput
+            onSubmitEditing={onSubmit}
             label="New password"
             hint="At least 8 characters."
             autoComplete="new-password"

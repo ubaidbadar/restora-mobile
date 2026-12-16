@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import * as Linking from 'expo-linking';
+import openExternal from '@/utils/open_external';
 import { Text, View } from 'react-native';
 import Can from '@/components/can';
 import type Customer from '@/types/customer';
@@ -41,8 +41,8 @@ export default function ProfileHeader({ customer }: { customer: Customer }) {
             New order
           </Button>
         </Can>
-        <IconButton icon="call-outline" variant="outline" label={`Call ${customer.name}`} onPress={() => void Linking.openURL(callLink(customer.phone))} />
-        <IconButton icon="logo-whatsapp" variant="outline" label={`WhatsApp ${customer.name}`} onPress={() => void Linking.openURL(waLink(customer.phone))} />
+        <IconButton icon="call-outline" variant="outline" label={`Call ${customer.name}`} onPress={() => void openExternal(callLink(customer.phone))} />
+        <IconButton icon="logo-whatsapp" variant="outline" label={`WhatsApp ${customer.name}`} onPress={() => void openExternal(waLink(customer.phone))} />
       </View>
     </View>
   );

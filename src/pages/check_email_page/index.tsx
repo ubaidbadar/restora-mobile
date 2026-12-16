@@ -37,7 +37,7 @@ export default function CheckEmailPage() {
           // Signed in: the answer carries /me, and the app opens.
           useAuthStore.getState().setMe((answer as unknown as { me: Me }).me);
         }}
-        fields={({ register, errors }) => (
+        fields={({ register, errors, onSubmit }) => (
           <>
             <Input
               label="Code"
@@ -46,6 +46,7 @@ export default function CheckEmailPage() {
               textContentType="oneTimeCode"
               maxLength={7}
               placeholder="123456"
+              onSubmitEditing={onSubmit}
               returnKeyType="go"
               required
               {...register('code')}

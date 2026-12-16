@@ -55,6 +55,7 @@ jobs:
       PLAY_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       EMULATOR_ONLY: ${{ inputs.emulator_only || false }}
       EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
       EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://app.restora.live' }}
 
     steps:
@@ -97,6 +98,24 @@ jobs:
 
       # Gradle's task cache alone does not persist the native compiler's objects.
       # Only main writes shared entries. PRs can restore them without signing data.
+      - name: Resolve public Google OAuth client for Android
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          let id = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
+          if (!id && process.env.GOOGLE_SERVICES_JSON) {
+            const config = JSON.parse(fs.readFileSync(process.env.GOOGLE_SERVICES_JSON, 'utf8'));
+            const app = config.client?.find(c => c.client_info?.android_client_info?.package_name === 'app.restora.live');
+            id = app?.oauth_client?.find(c => c.client_type === 3)?.client_id;
+          }
+          if (id) {
+            if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)) throw new Error('Invalid Google web client ID');
+            fs.appendFileSync(process.env.GITHUB_ENV, 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=' + id + '\n');
+          } else {
+            console.log('No native web client ID. Google sign-in will use the browser if enabled by Restora.');
+          }
+          NODE
+
       - name: Prepare Android compiler cache
         id: compiler
         run: |
@@ -233,19 +252,28 @@ jobs:
           }).encode()
           with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=token_body)) as resp:
               access_token = json.load(resp)["access_token"]
-          api_base = os.environ.get("PLAY_API_BASE", "https://androidpublisher.googleapis.com/androidpublisher/v3")
-          request = urllib.request.Request(
-              f"{api_base}/applications/app.restora.live/tracks",
-              headers={"Authorization": f"Bearer {access_token}"},
-          )
-          with urllib.request.urlopen(request) as resp:
-              tracks = json.load(resp).get("tracks", [])
-          codes = [
-              int(code)
-              for track in tracks
-              for release in track.get("releases", [])
-              for code in release.get("versionCodes", [])
-          ]
+          edits = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/app.restora.live/edits"
+          def play(method, suffix=""):
+              request = urllib.request.Request(
+                  edits + suffix, method=method, data=b"{}" if method == "POST" else None,
+                  headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
+              )
+              with urllib.request.urlopen(request, timeout=30) as resp:
+                  return json.load(resp) if method != "DELETE" else None
+
+          # Read a consistent snapshot. Never commit this edit or change a track.
+          edit = "/" + urllib.parse.quote(play("POST")["id"], safe="")
+          try:
+              codes = [
+                  int(code)
+                  for track in play("GET", edit + "/tracks").get("tracks", [])
+                  for release in track.get("releases", [])
+                  for code in release.get("versionCodes", [])
+              ]
+              for kind in ("bundles", "apks"):
+                  codes.extend(int(item["versionCode"]) for item in play("GET", edit + "/" + kind).get(kind, []))
+          finally:
+              play("DELETE", edit)
           if not codes:
               sys.exit("::error::No existing Play version codes found; refusing to guess the next code.")
           next_code = max(codes) + 1
