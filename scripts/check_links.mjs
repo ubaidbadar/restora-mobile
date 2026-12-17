@@ -8,6 +8,11 @@ const claims = path => paths.some(route => route.path === path ||
   (route.pathPrefix && path.startsWith(route.pathPrefix)) ||
   (route.pathPattern && new RegExp('^' + route.pathPattern + '$').test(path)));
 const id = 'abcdef123456789012345678';
+for (const path of ['/settings/invoices', '/settings/kitchen', '/settings/customer-receipt', '/settings/kitchen-receipt']) {
+  assert.equal(claims(path), false, path + ' belongs to the web app');
+  assert.equal(restoraLink(path), '/');
+}
+assert.equal(claims('/settings/printers'), true);
 const checks = [
   ['https://app.restora.live/', '/open?target=today'],
   ['restora:///', '/'],
@@ -19,10 +24,6 @@ const checks = [
   ['/orders/' + id + '/edit', '/open?target=edit&id=' + id],
   ['/orders/nope/edit', '/'],
   ['/customers/import', '/'],
-  ['/settings/kitchen', '/open?target=kitchen-receipt'],
-  ['/settings/invoices', '/open?target=customer-receipt'],
-  ['/settings/customer-receipt', '/open?target=customer-receipt'],
-  ['/settings/kitchen-receipt', '/open?target=kitchen-receipt'],
   ['/settings/printers', '/open?target=printers'],
   ['https://app.restora.live/login', '/sign_in'],
   ['restora://signup', '/sign_up'],

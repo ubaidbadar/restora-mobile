@@ -52,6 +52,7 @@ jobs:
     timeout-minutes: 120
     env:
       CI: "1"
+      RESTORA_NDK_VERSION: "27.1.12297006"
       PLAY_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       EMULATOR_ONLY: ${{ inputs.emulator_only || false }}
       EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
@@ -76,6 +77,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+
+      - name: Locate Android SDK
+        run: echo "NDK_ROOT=${ANDROID_HOME:?}/ndk/$RESTORA_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache Android NDK
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NDK_ROOT }}
+          key: ndk-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RESTORA_NDK_VERSION }}
+
+      - name: Verify Android NDK before Gradle configuration
+        run: bash scripts/ensure_ndk.sh
 
       - name: Cache Gradle dependencies and reusable task outputs
         uses: gradle/actions/setup-gradle@v4

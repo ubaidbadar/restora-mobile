@@ -108,32 +108,12 @@
             {
               "scheme": "https",
               "host": "app.restora.live",
-              "path": "/settings/customer-receipt"
-            },
-            {
-              "scheme": "https",
-              "host": "app.restora.live",
-              "path": "/settings/kitchen-receipt"
-            },
-            {
-              "scheme": "https",
-              "host": "app.restora.live",
               "path": "/settings/staff"
             },
             {
               "scheme": "https",
               "host": "app.restora.live",
               "path": "/"
-            },
-            {
-              "scheme": "https",
-              "host": "app.restora.live",
-              "path": "/settings/invoices"
-            },
-            {
-              "scheme": "https",
-              "host": "app.restora.live",
-              "path": "/settings/kitchen"
             },
             {
               "scheme": "https",

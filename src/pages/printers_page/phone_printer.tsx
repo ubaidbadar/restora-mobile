@@ -29,10 +29,8 @@ export default function PhonePrinter() {
           <Tabs options={[{ value: 'desktop', label: 'Restora POS' }, { value: 'device', label: 'This phone' }]} {...form.register('destination')} />
           <Text className="text-base font-medium text-ink">Paper width</Text>
           <Tabs options={[{ value: '58', label: '58 mm' }, { value: '80', label: '80 mm' }]} {...form.register('width')} />
-          <Text className="text-base font-medium text-ink">Customer receipt</Text>
-          <Tabs options={[{ value: 'light', label: 'Light' }, { value: 'professional', label: 'Professional' }]} {...form.register('layout')} />
           <PrinterMargins {...form} />
-          <Text className="text-sm text-muted">Select matching paper in the print dialog. Receipt style also applies to receipts sent to Restora POS.</Text>
+          <Text className="text-sm text-muted">Select matching paper in the print dialog.</Text>
         </>
       )}
       component={({ open }) => (
@@ -40,7 +38,7 @@ export default function PhonePrinter() {
           <Icon name="print-outline" size={20} />
           <View className="flex-1 gap-1">
             <Text className="text-base font-medium text-ink">This device · {current.destination === 'device' ? 'Print here' : 'Prefer Windows'}</Text>
-            <Text className="text-sm text-muted">{current.width} mm · {current.layout === 'light' ? 'Light' : 'Professional'}</Text>
+            <Text className="text-sm text-muted">{current.width} mm</Text>
           </View>
           <Icon name="chevron-forward" size={18} />
         </Pressable>

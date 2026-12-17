@@ -14,8 +14,6 @@ const destinations: Record<string, [Href, Permission?]> = {
   staff: ['/more/staff', 'staff:view'],
   reservations: ['/more/reservations', 'reservations:view'],
   printers: ['/more/printers', 'devices:manage'],
-  'customer-receipt': [{ pathname: '/more', params: { receipt: 'customer' } }, 'settings:manage'],
-  'kitchen-receipt': [{ pathname: '/more', params: { receipt: 'kitchen' } }, 'settings:manage'],
   more: ['/more'],
 };
 
