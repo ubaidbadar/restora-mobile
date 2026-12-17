@@ -36,7 +36,7 @@ same endpoints, same state updates after saves, same zod schemas, same permissio
 | `register(name)` | RN inputs can't be registered: `register(name)` returns `{ name, control }` and every field uses `useController`. Screens still write `{...register('phone')}`. |
 | `<label>` wrapping a field | `FieldShell` (label, red `*`, control, `FieldError`). The control gets `accessibilityLabel={label}`. |
 | `withOverlay` + `component={({ open }) => …}` | Same API. `ui/sheet` is the native bottom sheet (`@expo/ui` `BottomSheet`: swipe down to close); `components/form_sheet` is the web's `FormDrawer`. No `isOpen` state in screens. Opening a screen or another sheet from a sheet waits for it to slide away first. |
-| Confirm dialogs | `await confirm({ title, message, confirmLabel, destructive })` (`utils/confirm`, the native alert). |
+| Confirm dialogs | `await confirm({ title, message, confirmLabel, destructive })` (`utils/confirm`, the shared themed confirmation sheet, never React Native Alert). |
 | Dropdown / "more" menus | `ui/menu_sheet`: the row's actions in a bottom sheet, opened by long-press and by its ⋯ button. |
 | Toasts | Same `toast.success(...)` call (`utils/toast`), shown as a **snackbar** (`components/snackbar`): one at a time, at the bottom above the tabs, swipe to dismiss, optional action, with a haptic. |
 | `PageHeader` | The native header: `Stack.Screen options`, `headerSearchBarOptions`, `headerRight`. Large titles on iOS. |

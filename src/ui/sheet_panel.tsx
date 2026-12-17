@@ -10,6 +10,8 @@ import IconButton from './icon_button';
 
 interface SheetPanelProps extends OverlayProps {
   title?: string;
+  /** Keep important confirmation titles readable instead of truncating the item name. */
+  multilineTitle?: boolean;
   /** A second step inside the sheet (e.g. a new customer's form): a back arrow before the title returns to the first. */
   onBack?: () => void;
   /** Opens at almost full height (long forms, search lists); otherwise the sheet is as tall as its content. */
@@ -28,7 +30,7 @@ const CLOSE = { duration: 200, easing: Easing.in(Easing.cubic) };
  * The app's one bottom sheet. It slides up over a dimmed screen; drag its handle or title down, tap the dimmed screen,
  * press the close button or Android's back to close it. The keyboard pushes it up. On tablets it is a centered card.
  */
-export default function SheetPanel({ title, onBack, full, noScroll, footer, children, ...tools }: SheetPanelProps) {
+export default function SheetPanel({ title, multilineTitle, onBack, full, noScroll, footer, children, ...tools }: SheetPanelProps) {
   const window = useWindowDimensions();
   // Below the status bar with room to see the screen behind, inside the notch in landscape, and its last row above the
   // home indicator or gesture bar, clear of the rounded corners.
@@ -77,7 +79,7 @@ export default function SheetPanel({ title, onBack, full, noScroll, footer, chil
                   <View className="mb-2 h-1 w-10 self-center rounded-pill bg-border-strong" />
                   <View className="min-h-11 flex-row items-center gap-1">
                     {onBack && <IconButton icon="chevron-back" label="Back" className="-ms-2" onPress={onBack} />}
-                    <Text accessibilityRole="header" numberOfLines={1} className="flex-1 text-xl font-bold text-ink">
+                    <Text accessibilityRole="header" numberOfLines={multilineTitle ? undefined : 1} className="flex-1 text-xl font-bold text-ink">
                       {title}
                     </Text>
                     <IconButton icon="close" label="Close" className="-me-2" onPress={tools.close} />

@@ -1,7 +1,7 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 // app.json is the app's config. Google sign-in's native module needs the iOS client's URL scheme at build time, so it is
-// added only when EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID is set (otherwise use the browser).
+// added only when EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID is set (otherwise Google sign-in is unavailable on iOS).
 const iosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 // Expo's project ID is configured in app.json (extra.eas.projectId).
 // Android Firebase google-services.json can be added at build time through GOOGLE_SERVICES_JSON.

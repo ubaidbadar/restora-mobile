@@ -28,7 +28,7 @@ export default function TablesPage() {
   const header = (
     <PageHeader title="Tables">
       <Link href="/tables/scan" asChild>
-        <IconButton icon="qr-code-outline" variant="outline" label="Scan a table's QR code" />
+        <IconButton icon="qr-code-outline" variant="soft" label="Scan a table's QR code" />
       </Link>
     </PageHeader>
   );

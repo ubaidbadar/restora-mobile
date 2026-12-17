@@ -17,6 +17,7 @@ check "useRef / useMemo / useCallback / memo (the React Compiler does it)" "\bus
 check "Parent import (use @/…)" "from '\.\./" "^$"
 check "Named export (one default export per file)" "^export (const|function|class|let|var|interface|type) |^export \{" "^./app/|export default|^./uniwind-types.d.ts"
 check "left/right in styles (use start/end)" "\b(left|right|marginLeft|marginRight|paddingLeft|paddingRight)\s*:|\b(ml|mr|pl|pr|left|right)-[0-9]" "^./utils/print_"
+check "Native alert (use utils/confirm or the shared ui/confirm_panel)" "\bAlert[[:space:]]*\.[[:space:]]*alert[[:space:]]*\(" "^$"
 check "AsyncStorage (use utils/offline_db)" "AsyncStorage" "^$"
 check "Old icon set (use ui/icon)" "@expo/vector-icons/(Feather|MaterialIcons|FontAwesome)|from '@expo/vector-icons'" "^$"
 exit $found

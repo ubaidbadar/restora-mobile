@@ -10,7 +10,7 @@ export default function SignOutButton() {
   };
 
   return (
-    <Button variant="danger" size="lg" icon="log-out-outline" onPress={() => void ask()}>
+    <Button testID="sign-out" variant="danger" size="lg" icon="log-out-outline" onPress={() => void ask()}>
       Sign out
     </Button>
   );

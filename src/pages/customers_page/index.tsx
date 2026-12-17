@@ -50,7 +50,7 @@ export default function CustomersPage() {
               })
             }
             fields={(form) => <CustomerFields {...form} quick />}
-            component={({ open }) => <IconButton icon="person-add-outline" variant="outline" label="Add customer" onPress={open} />}
+            component={({ open }) => <IconButton icon="person-add-outline" variant="soft" label="Add customer" onPress={open} />}
           />
         </Can>
       </PageHeader>

@@ -12,15 +12,6 @@ const GOOGLE_ERRORS: Record<string, string> = {
   'unable to create user': 'Google has not confirmed this email, so we could not make an account with it. Create an account with your email instead.',
 };
 
-/** Better Auth opens the browser and resumes this app after the OAuth callback. */
-async function browserSignIn() {
-  const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
-  if (error) return toast.error(error.message || 'Could not start Google sign-in.');
-  if (!(await authClient.getCookie())) return;
-  const { data } = await api.get<Me>('/me');
-  useAuthStore.getState().setMe(data);
-}
-
 async function nativeToken() {
   const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = await import('@react-native-google-signin/google-signin');
   try {
@@ -37,14 +28,13 @@ async function nativeToken() {
   }
 }
 
-export default function GoogleButton({ flow }: { flow: 'native' | 'browser' }) {
+export default function GoogleButton() {
   const [busy, setBusy] = useState(false);
 
   const signIn = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      if (flow === 'browser') return await browserSignIn();
       const token = await nativeToken();
       if (!token) return;
       const { data, error } = await authClient.signIn.social({ provider: 'google', idToken: { token } });
@@ -52,7 +42,7 @@ export default function GoogleButton({ flow }: { flow: 'native' | 'browser' }) {
       const me = (data as unknown as { me?: Me })?.me ?? (await api.get<Me>('/me')).data;
       useAuthStore.getState().setMe(me);
     } catch {
-      toast.error('Could not sign in with Google. Try again.');
+      toast.error('Could not sign in with Google on this device. Try again or sign in with email.');
     } finally {
       setBusy(false);
     }

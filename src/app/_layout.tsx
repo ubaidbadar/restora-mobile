@@ -15,6 +15,7 @@ import {
 } from '@expo-google-fonts/bricolage-grotesque';
 import * as SplashScreen from 'expo-splash-screen';
 import Snackbar from '@/components/snackbar';
+import ConfirmationHost from '@/components/confirmation_host';
 import ThemeRoot from '@/hoc/theme_root';
 import useAuthStore from '@/store/auth_store';
 import startApp from '@/utils/start_app';
@@ -72,6 +73,7 @@ export default function RootLayout() {
       </Stack>
       <ResumeLink />
       <Snackbar />
+      <ConfirmationHost />
     </ThemeRoot>
   );
 }

@@ -1,8 +1,8 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import FormSheet from '@/components/form_sheet';
 import ORDER_TYPE_OPTIONS from '@/constants/order_type_options';
-import Icon from '@/ui/icon';
+import IconButton from '@/ui/icon_button';
 import Chips from '@/ui/chips';
 import Tabs from '@/ui/tabs';
 import dayKey from '@/utils/day_key';
@@ -16,7 +16,7 @@ const VIEWS = [
 ];
 
 /**
- * The one Filter button beside the search, with a count of what differs from the start (today, all types, the board).
+ * The filter icon beside search is highlighted when filters differ from the default (today, all types, the board).
  * It opens a sheet with the days, the order type and the board or a list, applied together (the web's filter drawer).
  */
 export default function OrdersFilter() {
@@ -65,16 +65,14 @@ export default function OrdersFilter() {
         </>
       )}
       component={({ open }) => (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={count ? `Filter, ${count} set` : 'Filter'}
+        <IconButton
+          testID="orders-filter"
+          icon="options-outline"
+          variant={count ? 'primary' : 'soft'}
+          selected={count > 0}
+          label={count ? `Filter orders, ${count} active` : 'Filter orders'}
           onPress={open}
-          className="min-h-11 flex-row items-center gap-2 rounded-control border border-border-strong bg-surface px-3 active:bg-sunken"
-        >
-          <Icon name="options-outline" size={18} className="accent-ink" />
-          <Text className="text-sm font-semibold text-ink">Filter</Text>
-          {count > 0 && <Text className="min-w-5 rounded-pill bg-primary px-1.5 text-center text-xs font-semibold text-on-primary">{count}</Text>}
-        </Pressable>
+        />
       )}
     />
   );

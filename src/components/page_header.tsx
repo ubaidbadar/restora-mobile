@@ -23,7 +23,7 @@ export default function PageHeader({ title, subtitle, children }: PageHeaderProp
   const fromMore = splitTabLinks(useAuthStore((state) => state.me?.workplace)).inMore.some((link) => link.name === tab);
 
   return (
-    <View className="flex-row items-center justify-between gap-3 pt-2 pb-1">
+    <View className="min-h-15 flex-row items-center justify-between gap-3 pt-2 pb-1">
       {fromMore && <IconButton icon="chevron-back" label="Back to More" className="-me-2 -ms-2" onPress={() => router.navigate('/more')} />}
       <View className="flex-1">
         <Text accessibilityRole="header" numberOfLines={1} className="text-display font-bold text-ink">
