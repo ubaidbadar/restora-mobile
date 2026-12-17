@@ -9,5 +9,5 @@ if (id) {
   if (!/^[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(id)) throw new Error('Invalid Google web client ID');
   fs.appendFileSync(process.env.GITHUB_ENV, 'EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=' + id + '\n');
 } else {
-  console.log('No native web client ID. Google sign-in will use the browser if enabled by Restora.');
+  console.log('No native Google web client ID. Google sign-in will be hidden; email sign-in remains available.');
 }

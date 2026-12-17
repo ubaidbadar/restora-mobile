@@ -21,12 +21,12 @@ export default function DayBar({ day, onDay, summary }: DayBarProps) {
 
   return (
     <View className="flex-row items-center gap-2">
-      <IconButton icon="chevron-back" variant="outline" label="Previous day" onPress={() => onDay(addDays(day, -1))} />
+      <IconButton icon="chevron-back" variant="soft" label="Previous day" onPress={() => onDay(addDays(day, -1))} />
       <View className="flex-1 items-center">
         <Text className="text-base font-semibold text-ink">{name}</Text>
         <Text className="text-sm text-muted">{summary}</Text>
       </View>
-      <IconButton icon="chevron-forward" variant="outline" label="Next day" onPress={() => onDay(addDays(day, 1))} />
+      <IconButton icon="chevron-forward" variant="soft" label="Next day" onPress={() => onDay(addDays(day, 1))} />
       {day !== today && (
         <Button variant="secondary" size="sm" onPress={() => onDay(today)}>
           Today

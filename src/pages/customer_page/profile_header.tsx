@@ -41,8 +41,8 @@ export default function ProfileHeader({ customer }: { customer: Customer }) {
             New order
           </Button>
         </Can>
-        <IconButton icon="call-outline" variant="outline" label={`Call ${customer.name}`} onPress={() => void openExternal(callLink(customer.phone))} />
-        <IconButton icon="logo-whatsapp" variant="outline" label={`WhatsApp ${customer.name}`} onPress={() => void openExternal(waLink(customer.phone))} />
+        <IconButton icon="call-outline" variant="soft" label={`Call ${customer.name}`} onPress={() => void openExternal(callLink(customer.phone))} />
+        <IconButton icon="logo-whatsapp" variant="soft" label={`WhatsApp ${customer.name}`} onPress={() => void openExternal(waLink(customer.phone))} />
       </View>
     </View>
   );

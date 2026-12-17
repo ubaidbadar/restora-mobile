@@ -6,6 +6,7 @@ import type FormComponentProps from '@/types/form_component_props';
 import Chips from '@/ui/chips';
 import Tabs from '@/ui/tabs';
 import Button from '@/ui/button';
+import IconButton from '@/ui/icon_button';
 import dayPresets from '@/utils/day_presets';
 
 const schema = z.object({ days: z.string(), from: z.string(), to: z.string(), scope: z.enum(['branch', 'all']) });
@@ -41,7 +42,16 @@ export default function DashboardFilter({ from, to, scope, allowedAll, apply }: 
         const range = dayPresets().find(item => item.value === values.days) ?? values;
         apply({ from: range.from, to: range.to, scope: allowedAll ? values.scope : 'branch' });
       }}
-      component={({ open }) => <Button size="sm" variant="outline" icon="options-outline" onPress={open}>{count ? 'Filter · ' + count : 'Filter'}</Button>}
+      component={({ open }) => (
+        <IconButton
+          testID="dashboard-filter"
+          icon="options-outline"
+          variant={count ? 'primary' : 'soft'}
+          selected={count > 0}
+          label={count ? `Filter dashboard, ${count} active` : 'Filter dashboard'}
+          onPress={open}
+        />
+      )}
     />
   );
 }

@@ -52,7 +52,7 @@ export default function DishRow({ dish, groups, contents, lines, onAdd, onQty, f
             ) : (
               <View className="flex-row items-center gap-1.5">
                 {qty > 0 && <Text className="min-w-6 rounded-pill bg-primary px-1.5 text-center text-xs font-bold leading-6 text-on-primary">{qty}</Text>}
-                <IconButton icon="add" variant={qty ? 'primary' : 'outline'} size="sm" label={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} />
+                <IconButton icon="add" variant={qty ? 'primary' : 'soft'} size="sm" label={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} />
               </View>
             )}
           </View>

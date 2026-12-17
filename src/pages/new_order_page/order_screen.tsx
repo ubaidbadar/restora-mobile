@@ -51,7 +51,7 @@ export default function OrderScreen({ editing, ...props }: FormComponentProps & 
             await offlineDb.set('order-layout', next);
             setLayout(next);
           }}
-          component={({ open }) => <IconButton icon="options-outline" label="Order layout" onPress={open} />}
+          component={({ open }) => <IconButton icon="options-outline" variant="soft" label="Order layout" onPress={open} />}
         />
       ) }} />
       <LeaveGuard control={props.control} message={props.message} />

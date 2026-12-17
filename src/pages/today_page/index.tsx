@@ -6,6 +6,8 @@ import useAuthStore from '@/store/auth_store';
 import type DashboardAnswer from '@/types/dashboard_answer';
 import DashboardFilter from './dashboard_filter';
 import Skeleton from '@/ui/skeleton';
+import Chips from '@/ui/chips';
+import dayPresets from '@/utils/day_presets';
 import dayKey from '@/utils/day_key';
 import formatDayRange from '@/utils/format_day_range';
 import LoadFailed from '@/components/load_failed';
@@ -30,6 +32,8 @@ function Dashboard({ initial }: { initial: { from: string; to: string; scope: st
   const workplace = useAuthStore.getState().me?.workplace;
   const { scope, from, to }: { scope: string; from: string; to: string } = options.params;
   const isToday = from === to && to === dayKey();
+  const presets = dayPresets();
+  const selectedDay = presets.find((preset) => preset.from === from && preset.to === to)?.value ?? 'pick';
   // One branch: "All branches" would show the same numbers. Someone not at every branch may not see them all, so they keep the choice.
   const manyBranches = Boolean(workplace && (workplace.branches.length > 1 || !workplace.allBranches));
 
@@ -48,6 +52,10 @@ function Dashboard({ initial }: { initial: { from: string; to: string; scope: st
             allowedAll={manyBranches && can(workplace, 'reports:view_all_branches')}
             apply={(params) => get({ params })} />
         </PageHeader>
+        <Chips className="-mx-4" options={presets} value={selectedDay} onChange={(value) => {
+          const preset = presets.find((entry) => entry.value === value);
+          if (preset) get({ params: { from: preset.from, to: preset.to } });
+        }} />
       {error ? <LoadFailed what="the dashboard" onRetry={() => get()} /> : data && !loading ? (
         <TodayNumbers data={data} scope={scope} isToday={isToday} />
       ) : (

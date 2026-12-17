@@ -18,11 +18,11 @@ export default function QtyStepper({ itemId, name, qty, onChange }: QtyStepperPr
 
   return (
     <View className="flex-row items-center gap-1">
-      <IconButton icon="remove" variant="outline" size="sm" label={qty === 1 ? `Remove ${name}` : `One less ${name}`} onPress={() => change(qty - 1)} />
+      <IconButton icon="remove" variant="soft" size="sm" label={qty === 1 ? `Remove ${name}` : `One less ${name}`} onPress={() => change(qty - 1)} />
       <Text accessibilityLabel={`${qty} ${name}`} className="min-w-8 text-center text-base font-semibold text-ink">
         {qty}
       </Text>
-      <IconButton icon="add" variant="outline" size="sm" label={`One more ${name}`} onPress={() => change(qty + 1)} />
+      <IconButton icon="add" variant="soft" size="sm" label={`One more ${name}`} onPress={() => change(qty + 1)} />
     </View>
   );
 }

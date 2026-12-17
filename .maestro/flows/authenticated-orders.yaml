@@ -31,6 +31,39 @@ appId: app.restora.live
     visible:
       id: "order-new"
     timeout: 45000
+# These are read-only filters; verify the icon trigger and direct date chips, without changing restaurant data.
+- openLink: "restora://orders"
+- extendedWaitUntil:
+    visible:
+      id: "orders-filter"
+    timeout: 30000
+- tapOn:
+    id: "orders-filter"
+- assertVisible: "Filter orders"
+- assertVisible: "Order type"
+- back
+- waitForAnimationToEnd
+- openLink: "restora://today"
+- waitForAnimationToEnd
+# Some staff cannot see sales reports.
+- runFlow:
+    when:
+      visible:
+        id: "dashboard-filter"
+    commands:
+      - tapOn: "Yesterday"
+      - assertVisible: "Dashboard"
+      - tapOn:
+          id: "dashboard-filter"
+      - assertVisible: "Show numbers for"
+      - tapOn: "Reset filters"
+      - tapOn: "Show numbers"
+      - waitForAnimationToEnd
+      - assertNotVisible: "Dashboard"
+- extendedWaitUntil:
+    visible:
+      id: "order-new"
+    timeout: 30000
 - tapOn:
     id: "order-new"
 - extendedWaitUntil:
