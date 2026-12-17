@@ -3,10 +3,10 @@ set -euo pipefail
 fixture=$(mktemp -d)
 trap 'rm -rf -- "$fixture"' EXIT
 export ANDROID_HOME="$fixture/sdk" RUNNER_TEMP="$fixture" RESTORA_NDK_VERSION=27.1.12297006
-mkdir -p "$ANDROID_HOME/licenses" "$fixture/bin"
+mkdir -p "$ANDROID_HOME/cmdline-tools/latest/bin" "$ANDROID_HOME/licenses" "$fixture/bin"
 export PATH="$fixture/bin:$PATH"
 ln -s /bin/true "$fixture/bin/sleep"
-cat >"$fixture/bin/sdkmanager" <<'MOCK'
+cat >"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" <<'MOCK'
 #!/usr/bin/env bash
 set -eu
 root=${1#--sdk_root=}
@@ -23,7 +23,7 @@ mkdir -p "$bin"
 ln -s /bin/true "$bin/clang"
 ln -s /bin/true "$bin/llvm-ar"
 MOCK
-chmod +x "$fixture/bin/sdkmanager"
+chmod +x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
 target="$ANDROID_HOME/ndk/$RESTORA_NDK_VERSION"
 mkdir -p "$target"
 bash scripts/ensure_ndk.sh

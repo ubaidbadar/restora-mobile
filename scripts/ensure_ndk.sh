@@ -6,7 +6,7 @@ version=${RESTORA_NDK_VERSION:?Missing NDK revision}
 target="$ANDROID_HOME/ndk/$version"
 valid_ndk() {
   local bin="$1/toolchains/llvm/prebuilt/linux-x86_64/bin"
-  [[ -f "$1/source.properties" && -f "$1/build/cmake/android.toolchain.cmake" ]] &&
+  [[ -x "$bin/clang" && -x "$bin/llvm-ar" && -f "$1/source.properties" && -f "$1/build/cmake/android.toolchain.cmake" ]] &&
     [[ $(awk '$1=="Pkg.Revision"{print $3}' "$1/source.properties") == "$version" ]] &&
     "$bin/clang" --version >/dev/null && "$bin/llvm-ar" --version >/dev/null
 }
@@ -14,6 +14,11 @@ if valid_ndk "$target"; then
   echo "Using verified NDK $version"
   exit 0
 fi
+manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+if [[ ! -x "$manager" ]]; then
+  manager=$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f -executable | sort -V | tail -1)
+fi
+[[ -x "$manager" ]] || { echo "::error::Android SDK command-line tools missing"; exit 1; }
 # A failed SDK install can leave both a bad archive and a partial package.
 # Retry in a fresh SDK root and cache, preserving the runner's accepted licenses.
 stage=$(mktemp -d "$RUNNER_TEMP/ndk.XXXXXXXX")
@@ -22,7 +27,7 @@ for attempt in 1 2 3; do
   root="$stage/$attempt"
   mkdir -p "$root/user" "$root/tmp"
   cp -R "$ANDROID_HOME/licenses" "$root/"
-  if ANDROID_USER_HOME="$root/user" TMPDIR="$root/tmp" sdkmanager --sdk_root="$root" --install "ndk;$version" &&
+  if ANDROID_USER_HOME="$root/user" TMPDIR="$root/tmp" "$manager" --sdk_root="$root" --install "ndk;$version" &&
       valid_ndk "$root/ndk/$version"; then
     mkdir -p "$ANDROID_HOME/ndk"
     if [[ -e "$target" ]]; then mv "$target" "$stage/invalid"; fi
