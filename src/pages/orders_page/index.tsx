@@ -1,4 +1,8 @@
 import type { ReactNode } from 'react';
+import can from '@shared/can';
+import useAuthStore from '@/store/auth_store';
+import IconButton from '@/ui/icon_button';
+import RemoveOrdersSheet from './remove_orders_sheet';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import PageHeader from '@/components/page_header';
@@ -41,10 +45,15 @@ function OrdersBoardScreen({ from, to }: { from: string; to: string }) {
   // The subtitle names what the filter picked: other days, a type.
   const subtitle = [isToday ? '' : formatDayRange(from, to), type === 'all' ? '' : ORDER_TYPE_LABELS[type as OrderType]].filter(Boolean).join(' · ');
 
+  const workplace = useAuthStore(state => state.me?.workplace);
+  const removalParams = { from, to, q: q || undefined, status: status === 'all' ? undefined : status, type: type === 'all' ? undefined : type };
+
   // New order is the + in the middle of the tab bar. The days, type and view are in the Filter sheet.
   const header = (
     <View className="gap-3 pb-2">
-      <PageHeader title="Orders" subtitle={subtitle || undefined} />
+      <PageHeader title="Orders" subtitle={subtitle || undefined}>
+        {can(workplace, 'orders:delete') && <RemoveOrdersSheet params={removalParams} component={({ open }) => <IconButton icon="trash-outline" label="Select orders to remove" variant="soft" onPress={open} />} />}
+      </PageHeader>
       <OrdersToolbar live={isToday} />
     </View>
   );

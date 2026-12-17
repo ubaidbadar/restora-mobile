@@ -56,7 +56,13 @@ export default function useGet<T = unknown>(url: string, { active, ...initialOpt
     const key = getCache.keyOf(url, request.options);
     const cached = getCache.get(key) as T | undefined;
     // Shows changes made to this answer elsewhere (another screen's update, an order synced from the outbox).
-    const unsubscribe = getCache.subscribe((changed) => changed === key && current && setState((s) => ({ ...s, data: getCache.get(key) as T })));
+    const unsubscribe = getCache.subscribe((changed, invalidated) => {
+      if (changed !== key || !current) return;
+      if (invalidated) {
+        setState(s => ({ ...s, data: undefined, loading: true }));
+        void Promise.resolve(pending.get(key)).catch(() => {}).then(() => current && get());
+      } else setState(s => ({ ...s, data: getCache.get(key) as T }));
+    });
     if (request.reuse && cached !== undefined) {
       setState({ loading: false, refreshing: false, data: cached });
       return () => {
@@ -81,7 +87,7 @@ export default function useGet<T = unknown>(url: string, { active, ...initialOpt
     }
 
     promise
-      .then((data) => current && setState((s) => ({ ...s, loading: false, refreshing: false, data: data as T })))
+      .then((data) => current && setState((s) => ({ ...s, loading: false, refreshing: false, data: (getCache.get(key) ?? data) as T })))
       .catch((err) => current && setState((s) => ({ ...s, loading: false, refreshing: false, error: getAxiosMessage(err) })));
 
     return () => {
