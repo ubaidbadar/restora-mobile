@@ -1,4 +1,4 @@
-name: Play Store release
+name: Google Play internal testing
 
 on:
   push:
@@ -6,66 +6,74 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: play-release-${{ github.ref }}
+  group: restora-mobile-internal
   cancel-in-progress: false
 
 jobs:
-  release:
+  tested-build:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/mobile-e2e.yml
+    with:
+      require_authenticated: true
+      api_url: ${{ vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+    secrets: inherit
+
+  publish:
+    needs: tested-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    env:
-      AAB_PATH: android/app/build/outputs/bundle/release/app-release.aab
-      # The server the app talks to, baked into the bundle at build time. Always HTTPS.
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+    timeout-minutes: 15
     steps:
-      - name: Check out
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
         with:
-          node-version: "22"
-          cache: yarn
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Verify
-        run: yarn verify
-
-      - name: Check release secrets
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select delivery after the signed APK passes Maestro
+        id: delivery
+        if: vars.RESTORA_SOFT_UPDATES == 'true'
         env:
-          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+          HAS_TOKEN: ${{ secrets.EXPO_TOKEN != '' }}
         run: |
-          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then echo "Missing GOOGLE_SERVICE_ACCOUNT_JSON secret."; exit 1; fi
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "Missing ANDROID_KEYSTORE_BASE64 secret."; exit 1; fi
-          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "Missing KEYSTORE_PASSWORD secret."; exit 1; fi
-          if [ -z "$KEY_ALIAS" ]; then echo "Missing KEY_ALIAS secret."; exit 1; fi
-          if [ -z "$KEY_PASSWORD" ]; then echo "Missing KEY_PASSWORD secret."; exit 1; fi
-          case "$EXPO_PUBLIC_API_URL" in https://*) ;; *) echo "EXPO_PUBLIC_API_URL must start with https://"; exit 1 ;; esac
-
-      - name: Restore built AAB from cache
-        id: aab-cache
-        uses: actions/cache@v4
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::warning::EXPO_TOKEN unavailable. Using Play."
+            exit 0
+          fi
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/play-release.yml/runs?branch=main&event=push&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty') || exit 0
+          test -n "$previous" && git merge-base --is-ancestor "$previous" HEAD || exit 0
+          runtime=$(bash scripts/android_runtime.sh)
+          if [ "$runtime" = "$(bash scripts/android_runtime.sh "$previous")" ] && [ "$previous" != "$GITHUB_SHA" ]; then
+            echo "soft=true" >> "$GITHUB_OUTPUT"
+            echo "RESTORA_ANDROID_RUNTIME=$runtime" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.delivery.outputs.soft != 'true'
         with:
-          path: android/app/build/outputs/bundle/release/app-release.aab
-          key: aab-${{ github.sha }}
-
-      # Push alerts: optional. Without these the app ships as before, only without alerts.
-      - name: Write Firebase config for push alerts
-        if: steps.aab-cache.outputs.cache-hit != 'true'
+          name: internal-bundle
+      - name: Upload verified bundle to internal testing
+        if: steps.delivery.outputs.soft != 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          packageName: app.restora.live
+          releaseFiles: app-release.aab
+          track: internal
+          status: completed
+      - uses: actions/setup-node@v4
+        if: steps.delivery.outputs.soft == 'true'
+        with:
+          node-version: '22'
+          cache: yarn
+      - name: Install locked dependencies
+        if: steps.delivery.outputs.soft == 'true'
+        run: |
+          corepack enable
+          yarn install --frozen-lockfile
+      - name: Write optional Firebase config for Android notifications
+        if: steps.delivery.outputs.soft == 'true'
         env:
           GOOGLE_SERVICES_JSON_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
@@ -74,59 +82,17 @@ jobs:
             echo "GOOGLE_SERVICES_JSON=./google-services.json" >> "$GITHUB_ENV"
           fi
 
-      - name: Prebuild Android project
-        if: steps.aab-cache.outputs.cache-hit != 'true'
-        run: npx expo prebuild --platform android --non-interactive --clean
-
-      - name: Write upload keystore
-        if: steps.aab-cache.outputs.cache-hit != 'true'
+      - name: Resolve public Google OAuth client for Android
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/upload-keystore.keystore
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+        if: steps.delivery.outputs.soft == 'true'
+        run: node scripts/google_client.cjs
 
-      - name: Write signing properties
-        if: steps.aab-cache.outputs.cache-hit != 'true'
+
+      - name: Publish a compatible Android update for the next launch
+        if: steps.delivery.outputs.soft == 'true'
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          {
-            echo ""
-            echo "MYAPP_UPLOAD_STORE_FILE=upload-keystore.keystore"
-            echo "MYAPP_UPLOAD_KEY_ALIAS=$KEY_ALIAS"
-            echo "MYAPP_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD"
-            echo "MYAPP_UPLOAD_KEY_PASSWORD=$KEY_PASSWORD"
-          } >> android/gradle.properties
-
-      - name: Configure release signing
-        if: steps.aab-cache.outputs.cache-hit != 'true'
-        run: |
-          node -e '
-            const fs = require("fs");
-            const file = "android/app/build.gradle";
-            let content = fs.readFileSync(file, "utf8");
-            const releaseSigning = `        release {\n            if (project.hasProperty("MYAPP_UPLOAD_STORE_FILE")) {\n                storeFile file(MYAPP_UPLOAD_STORE_FILE)\n                storePassword MYAPP_UPLOAD_STORE_PASSWORD\n                keyAlias MYAPP_UPLOAD_KEY_ALIAS\n                keyPassword MYAPP_UPLOAD_KEY_PASSWORD\n            }\n        }\n`;
-            if (!content.includes("signingConfigs.release")) {
-              content = content.replace("signingConfigs {", "signingConfigs {\n" + releaseSigning);
-              content = content.replace(/signingConfig signingConfigs\.debug(\s+def enableShrinkResources)/, "signingConfig (project.hasProperty(\"MYAPP_UPLOAD_STORE_FILE\") ? signingConfigs.release : signingConfigs.debug)$1");
-              fs.writeFileSync(file, content, "utf8");
-            }
-          '
-
-      - name: Set version code
-        if: steps.aab-cache.outputs.cache-hit != 'true'
-        run: sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
-
-      - name: Build Android app bundle
-        if: steps.aab-cache.outputs.cache-hit != 'true'
-        run: cd android && ./gradlew bundleRelease --no-daemon -Pexpo.inlineModules.watchedDirectories=[]
-
-      - name: Upload to Google Play
-        uses: r0adkll/upload-google-play@v1
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          packageName: app.restora.live
-          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
-          track: internal
-          status: completed
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+          EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://app.restora.live' }}
+        run: npx --yes eas-cli@latest update --platform android --channel internal --environment production --non-interactive --message "$GITHUB_SHA"

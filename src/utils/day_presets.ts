@@ -1,10 +1,11 @@
-import DAY_MS from '@/constants/day_ms';
-import dayKey from './day_key';
+import dayKey from '@/utils/day_key';
+
+const DAY = 24 * 60 * 60 * 1000;
 
 /** The quick picks of the days filters, each as YYYY-MM-DD `from` and `to`, both included. */
 const dayPresets = () => {
   const today = dayKey();
-  const daysAgo = (days: number) => dayKey(Date.now() - days * DAY_MS);
+  const daysAgo = (days: number) => dayKey(Date.now() - days * DAY);
   return [
     { value: 'today', label: 'Today', from: today, to: today },
     { value: 'yesterday', label: 'Yesterday', from: daysAgo(1), to: daysAgo(1) },

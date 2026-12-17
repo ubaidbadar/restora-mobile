@@ -1,4 +1,4 @@
-import * as WebBrowser from 'expo-web-browser';
+import openExternal from '@/utils/open_external';
 import { Text, View } from 'react-native';
 import WEB_URL from '@/constants/web_url';
 import MoreRow from './more_row';
@@ -7,10 +7,10 @@ import MoreRow from './more_row';
 export default function WebSection() {
   return (
     <>
-      <View className="px-4 pt-3">
+      <View className="px-4 py-3">
         <Text className="text-sm text-muted">Restaurant settings, branches, tables and roles are set up on the web.</Text>
       </View>
-      <MoreRow icon="settings-outline" label="Open settings on the web" onPress={() => void WebBrowser.openBrowserAsync(`${WEB_URL}/settings`)} />
+      <MoreRow icon="settings-outline" label="Open settings on the web" onPress={() => void openExternal(`${WEB_URL}/settings`, true)} />
     </>
   );
 }

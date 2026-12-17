@@ -34,7 +34,7 @@ export default function AuthForm({ schema, defaultValues, submitLabel, busyLabel
               {form.error}
             </Text>
           )}
-          <Button size="lg" disabled={form.loading} onPress={form.onSubmit}>
+          <Button testID="auth-submit" size="lg" disabled={form.loading} onPress={form.onSubmit}>
             {form.loading ? busyLabel : submitLabel}
           </Button>
         </>

@@ -10,6 +10,7 @@ import onSale from '@/utils/on_sale';
 import MenuPickerBody from './menu_picker_body';
 
 interface MenuPickerProps extends FormComponentProps {
+  density?: 'comfortable' | 'balanced' | 'compact';
   /** Above the menu: the customer. */
   header: ReactNode;
   /** Tiles in a grid (tablets) instead of rows. */

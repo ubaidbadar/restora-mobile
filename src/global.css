@@ -160,6 +160,11 @@
 
 @layer theme {
   :root {
+    /* Google sign-in artwork retains the same colors in both themes. */
+    --color-google-red: #EA4335;
+    --color-google-blue: #4285F4;
+    --color-google-yellow: #FBBC05;
+    --color-google-green: #34A853;
     @variant light {
       --color-canvas: #F6F7F9;
       --color-surface: #FFFFFF;

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import emailField from '@/utils/email_field';
-import requiredText from '@/utils/required_text';
 
-const signInSchema = z.object({ email: emailField, password: requiredText('Enter your password') });
+const signInSchema = z.object({ email: emailField, password: z.string().min(1, 'Enter your password') });
 
 export default signInSchema;

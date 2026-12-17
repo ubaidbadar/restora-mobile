@@ -1,3 +1,4 @@
+import calibration from '@/utils/print_calibration';
 import { Pressable, Text, View } from 'react-native';
 import FormSheet from '@/components/form_sheet';
 import api from '@/config/api';
@@ -34,7 +35,7 @@ export default function PrinterRow({ agent, printer, categories, onSaved }: Prin
     <FormSheet
       title={`Edit ${printer.label}`}
       schema={printerSchema}
-      defaultValues={{ label: printer.label, prints: printer.prints, categoryIds: printer.categoryIds, width: String(printer.width), copies: String(printer.copies) }}
+      defaultValues={{ calibration: { ...calibration.defaults, ...printer.calibration }, label: printer.label, prints: printer.prints, categoryIds: printer.categoryIds, width: String(printer.width), copies: String(printer.copies) }}
       onSave={(values) =>
         api.patch<PrintAgent>(`/print-agents/${agent._id}/printers/${encodeURIComponent(printer.systemName)}`, values).then((res) => {
           onSaved(res.data);

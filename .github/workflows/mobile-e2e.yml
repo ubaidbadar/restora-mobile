@@ -1,0 +1,141 @@
+name: Android Maestro E2E
+
+on:
+  pull_request:
+    branches: [main, dev, stage]
+  schedule:
+    - cron: '47 2 * * *'
+  workflow_dispatch:
+    inputs:
+      require_authenticated:
+        description: 'Fail unless the signed-in Orders/Create Order journey runs'
+        type: boolean
+        required: true
+        default: false
+      api_url:
+        description: 'API environment used by the test APK'
+        type: string
+        required: false
+        default: 'https://dev.restora.live'
+  workflow_call:
+    inputs:
+      require_authenticated:
+        description: 'Fail unless the signed-in Orders/Create Order journey runs'
+        type: boolean
+        required: false
+        default: false
+      api_url:
+        description: 'API environment used by the test APK'
+        type: string
+        required: false
+        default: 'https://dev.restora.live'
+    secrets:
+      GOOGLE_SERVICE_ACCOUNT_JSON:
+        required: false
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      KEYSTORE_PASSWORD:
+        required: false
+      KEY_ALIAS:
+        required: false
+      KEY_PASSWORD:
+        required: false
+      GOOGLE_SERVICES_JSON:
+        required: false
+      RESTORA_E2E_EMAIL:
+        required: false
+      RESTORA_E2E_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-maestro-e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check test target
+        env:
+          API: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+        run: '[[ "$API" == https://* ]] || exit 1'
+      - name: Validate authenticated test configuration
+        if: github.event_name == 'push' || inputs.require_authenticated
+        env:
+          EMAIL: ${{ secrets.RESTORA_E2E_EMAIL }}
+          PASSWORD: ${{ secrets.RESTORA_E2E_PASSWORD }}
+          URL: ${{ inputs.api_url }}
+          SERVICE_ACCOUNT: ${{ github.event_name == 'push' && secrets.GOOGLE_SERVICE_ACCOUNT_JSON || 'unused' }}
+        run: |
+          test -n "$EMAIL" && test -n "$PASSWORD" || { echo "::error::Missing RESTORA_E2E_EMAIL or RESTORA_E2E_PASSWORD"; exit 1; }
+          [[ "$URL" == https://* ]] || exit 1
+          if [[ "$GITHUB_EVENT_NAME" == push && "$SERVICE_ACCOUNT" == unused ]]; then echo "::error::Missing Play service account"; exit 1; fi
+
+  build:
+    needs: preflight
+    uses: ./.github/workflows/mobile-build.yml
+    with:
+      emulator_only: ${{ github.event_name != 'push' }}
+      api_url: ${{ inputs.api_url || vars.RESTORA_E2E_API_URL || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ github.event_name == 'push' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+      KEYSTORE_PASSWORD: ${{ github.event_name == 'push' && secrets.KEYSTORE_PASSWORD || '' }}
+      KEY_ALIAS: ${{ github.event_name == 'push' && secrets.KEY_ALIAS || '' }}
+      KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.KEY_PASSWORD || '' }}
+      GOOGLE_SERVICES_JSON: ${{ github.event_name == 'push' && secrets.GOOGLE_SERVICES_JSON || '' }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ github.event_name == 'push' && secrets.GOOGLE_SERVICE_ACCOUNT_JSON || '' }}
+
+  android:
+    name: Test the standalone APK on Android
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      MAESTRO_CLI_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Restora-android-${{ github.run_number }}
+      - name: Enable hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro
+        run: curl -fsSL https://get.maestro.mobile.dev | bash
+
+      - name: Run Maestro flows on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          E2E_EMAIL: ${{ secrets.RESTORA_E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.RESTORA_E2E_PASSWORD }}
+          REQUIRE_AUTHENTICATED: ${{ inputs.require_authenticated || false }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-boot-timeout: 240
+          script: bash scripts/run_maestro.sh
+
+      # Authenticated traces can include typed credentials even on a failed login.
+      - name: Upload guest-only Maestro diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: restora-android-maestro-${{ github.run_number }}
+          path: |
+            .maestro/results/guest-sign-in.xml
+            .maestro/results/guest/**
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: warn

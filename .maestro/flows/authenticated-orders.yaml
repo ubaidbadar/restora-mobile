@@ -1,0 +1,62 @@
+appId: app.restora.live
+---
+- launchApp:
+    clearState: true
+- tapOn: "Sign in"
+- assertVisible: "Welcome back to Restora."
+- tapOn: "Email"
+- assertVisible:
+    text: "Email"
+    focused: true
+- inputText: ${E2E_EMAIL}
+- hideKeyboard
+- tapOn: "Password"
+# Fail before typing if focus is still in the email field.
+- assertVisible:
+    text: "Password"
+    focused: true
+- inputText: ${E2E_PASSWORD}
+- hideKeyboard
+- tapOn:
+    id: "auth-submit"
+- extendedWaitUntil:
+    visible:
+      id: "order-new"
+    timeout: 60000
+# A normal relaunch must keep the secure session.
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible:
+      id: "order-new"
+    timeout: 45000
+- tapOn:
+    id: "order-new"
+- extendedWaitUntil:
+    visible:
+      id: "order-add-customer"
+    timeout: 30000
+# Only exercise a plain dish if the restaurant offers one. Never submit the order.
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible:
+        id: "order-plain-dish"
+    commands:
+      - tapOn:
+          id: "order-plain-dish"
+          index: 0
+      - assertVisible: "View order"
+      - back
+      - tapOn: "Keep editing"
+      - assertVisible: "View order"
+      - waitForAnimationToEnd
+      - back
+      - tapOn:
+          id: "order-discard"
+      - extendedWaitUntil:
+          visible:
+            id: "order-new"
+          timeout: 10000
+      - assertNotVisible: "Discard this order\\?"

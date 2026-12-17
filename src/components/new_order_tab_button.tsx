@@ -10,6 +10,7 @@ import Icon from '@/ui/icon';
 export default function NewOrderTabButton() {
   return (
     <Pressable
+      testID="order-new"
       accessibilityRole="button"
       accessibilityLabel="New order"
       onPress={() => {

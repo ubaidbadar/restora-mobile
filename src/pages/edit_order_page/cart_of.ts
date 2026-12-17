@@ -21,7 +21,8 @@ export default function cartOf(order: Order, menu: Menu): CartItem[] {
     const cart = cartItemOf(dish, size, addons, line.note);
     // The same dish, size, add-ons and note twice is one line.
     const same = lines.get(cart.key);
-    lines.set(cart.key, { ...cart, qty: (same?.qty ?? 0) + line.qty });
+    lines.set(cart.key, { ...cart, menuPrice: line.menuPrice ?? cart.price, price: line.price,
+      savedPrice: line.price, priceOverridden: order.pendingSync && 'priceOverridden' in line && line.priceOverridden === true, qty: (same?.qty ?? 0) + line.qty });
   });
   return [...lines.values()];
 }

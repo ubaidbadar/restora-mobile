@@ -7,7 +7,6 @@ import tableStatus from './table_status';
 
 interface TableTileProps {
   table: FloorTable;
-  width: number;
   onAnswer: (requestId: string) => void;
 }
 
@@ -18,7 +17,7 @@ const BADGES = { error: 'danger', warning: 'warning', primary: 'primary', info: 
  * One table: its name, seats and what it needs now, in words and color. Free tables stay quiet; busy ones show the bill
  * so far and how long they have been eating. Tap for its orders, calls and a new order.
  */
-export default function TableTile({ table, width, onAnswer }: TableTileProps) {
+export default function TableTile({ table, onAnswer }: TableTileProps) {
   const status = tableStatus(table);
   return (
     <TableSheet
@@ -29,8 +28,7 @@ export default function TableTile({ table, width, onAnswer }: TableTileProps) {
           accessibilityRole="button"
           accessibilityLabel={`Table ${table.name}, ${status.label}${status.detail ? `, ${status.detail}` : ''}`}
           onPress={open}
-          style={{ width }}
-          className={`min-h-22 justify-between gap-1.5 rounded-card p-2.5 active:opacity-70 ${status.tone === 'neutral' ? 'border border-border bg-surface' : `border-2 bg-surface ${BORDERS[status.tone]}`}`}
+          className={`min-h-22 grow shrink basis-[100px] justify-between gap-1.5 rounded-card p-2.5 active:opacity-70 ${status.tone === 'neutral' ? 'border border-border bg-surface' : `border-2 bg-surface ${BORDERS[status.tone]}`}`}
         >
           <View className="flex-row items-baseline justify-between gap-1">
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="flex-1 text-lg font-bold text-ink">

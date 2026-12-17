@@ -2,25 +2,67 @@ name: Build Android APK (GitHub runner)
 
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      emulator_only:
+        type: boolean
+        default: false
+      api_url:
+        type: string
+        default: ''
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      KEYSTORE_PASSWORD:
+        required: false
+      KEY_ALIAS:
+        required: false
+      KEY_PASSWORD:
+        required: false
+      GOOGLE_SERVICES_JSON:
+        required: false
+      GOOGLE_SERVICE_ACCOUNT_JSON:
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: true
+  group: android-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  verify:
+    name: Typecheck, lint and repository rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+      - run: corepack enable
+      - run: yarn install --frozen-lockfile
+      - run: yarn verify
+
   android:
     name: Build standalone Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
       CI: "1"
-      EXPO_PUBLIC_API_URL: ${{ vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+      RESTORA_NDK_VERSION: "27.1.12297006"
+      PLAY_BUILD: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      EMULATOR_ONLY: ${{ inputs.emulator_only || false }}
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || vars.EXPO_PUBLIC_API_URL || 'https://restora.live' }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
       EXPO_PUBLIC_WEB_URL: ${{ vars.EXPO_PUBLIC_WEB_URL || 'https://app.restora.live' }}
 
     steps:
+      - name: Validate API URL
+        run: '[[ "$EXPO_PUBLIC_API_URL" == https://* ]] || exit 1'
+
       - name: Check out source
         uses: actions/checkout@v4
 
@@ -36,11 +78,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Locate Android SDK
+        run: echo "NDK_ROOT=${ANDROID_HOME:?}/ndk/$RESTORA_NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Cache Android NDK
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NDK_ROOT }}
+          key: ndk-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RESTORA_NDK_VERSION }}
+
+      - name: Verify Android NDK before Gradle configuration
+        run: bash scripts/ensure_ndk.sh
+
+      - name: Cache Gradle dependencies and reusable task outputs
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - run: corepack enable
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Verify app
-        run: yarn verify
 
       - name: Write optional Firebase config for Android notifications
         env:
@@ -51,8 +109,55 @@ jobs:
             echo "GOOGLE_SERVICES_JSON=./google-services.json" >> "$GITHUB_ENV"
           fi
 
+      - name: Resolve public Google OAuth client for Android
+        run: node scripts/google_client.cjs
+
+      - name: Prepare Android compiler cache
+        id: compiler
+        run: |
+          if ! command -v ccache >/dev/null; then
+            if ! sudo apt-get install -y --no-install-recommends ccache; then
+              sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ccache || {
+                echo "::warning::ccache unavailable, continuing with Clang"
+                exit 0
+              }
+            fi
+          fi
+          {
+            echo "CCACHE_DIR=$RUNNER_TEMP/android-ccache"
+            echo "CCACHE_MAXSIZE=1500M"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CMAKE_C_COMPILER_LAUNCHER=$(command -v ccache)"
+            echo "CMAKE_CXX_COMPILER_LAUNCHER=$(command -v ccache)"
+          } >> "$GITHUB_ENV"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - name: Restore native objects
+        if: steps.compiler.outputs.enabled == 'true'
+        id: native
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/android-ccache
+          key: android-cc-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.EMULATOR_ONLY }}-${{ hashFiles('yarn.lock', 'package.json', 'app.json', 'app.config.ts', 'plugins/**', 'modules/**', 'patches/**') }}
+          restore-keys: |
+            android-cc-v1-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Select the internal Android runtime
+        run: |
+          runtime=$(bash scripts/android_runtime.sh)
+          if [ "$PLAY_BUILD" != true ]; then runtime="qa-$runtime"; fi
+          echo "RESTORA_ANDROID_RUNTIME=$runtime" >> "$GITHUB_ENV"
+
       - name: Generate Android project locally
-        run: npx expo prebuild --platform android --non-interactive --clean
+        run: |
+          npx expo prebuild --platform android --non-interactive --clean
+          if [ -n "$RESTORA_ANDROID_RUNTIME" ]; then
+            grep -q 'expo.modules.updates.EXPO_UPDATE_URL' android/app/src/main/AndroidManifest.xml
+            grep -q "$RESTORA_ANDROID_RUNTIME" android/app/src/main/res/values/strings.xml
+          fi
+          grep -q 'asset_statements' android/app/src/main/AndroidManifest.xml
+          grep -q 'app.restora.live/.well-known/assetlinks.json' android/app/src/main/res/values/strings.xml
+          grep -q 'android:autoVerify="true"' android/app/src/main/AndroidManifest.xml
 
       # Reuse Play release signing when configured. Without these secrets, Expo's
       # prebuilt Android release variant uses the Android debug keystore.
@@ -69,6 +174,10 @@ jobs:
           for value in "$ANDROID_KEYSTORE_BASE64" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
             if [ -n "$value" ]; then count=$((count + 1)); fi
           done
+          if [ "$PLAY_BUILD" = true ] && [ "$count" -ne 4 ]; then
+            echo "::error::Play requires all four upload signing secrets."
+            exit 1
+          fi
           if [ "$count" -eq 0 ]; then
             echo "::notice::No release keystore configured. The APK will use temporary Android debug signing."
             exit 0
@@ -111,12 +220,110 @@ jobs:
           fs.writeFileSync(filename, source);
           NODE
 
-      - name: Build standalone Android release APK
+      # Exactly previous Play version code + 1, read from Play itself.
+      # Failed runs publish nothing, so the next run reuses the same next code
+      # instead of skipping numbers the way GITHUB_RUN_NUMBER did.
+      - name: Resolve next Play version code
+        if: env.PLAY_BUILD == 'true'
+        env:
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: |
-          # No inline modules are configured in Restora; force a valid empty JSON
-          # list to avoid the SDK 58 autolinking JSON parse failure seen in Gradle.
-          cd android
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace '-Pexpo.inlineModules.watchedDirectories=[]'
+          python3 <<'PYEOF'
+          import base64, json, os, subprocess, sys, tempfile, time, urllib.parse, urllib.request
+
+          def b64url(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+          sa = json.loads(os.environ["GOOGLE_SERVICE_ACCOUNT_JSON"])
+          now = int(time.time())
+          header = {"alg": "RS256", "typ": "JWT"}
+          claims = {
+              "iss": sa["client_email"],
+              "scope": "https://www.googleapis.com/auth/androidpublisher",
+              "aud": sa["token_uri"],
+              "iat": now,
+              "exp": now + 3600,
+          }
+          signing_input = f"{b64url(json.dumps(header).encode())}.{b64url(json.dumps(claims).encode())}"
+          with tempfile.NamedTemporaryFile("w", delete=False) as key_file:
+              key_file.write(sa["private_key"])
+              key_path = key_file.name
+          try:
+              signature = subprocess.run(
+                  ["openssl", "dgst", "-sha256", "-sign", key_path],
+                  input=signing_input.encode(), capture_output=True, check=True,
+              ).stdout
+          finally:
+              os.unlink(key_path)
+          assertion = f"{signing_input}.{b64url(signature)}"
+          token_body = urllib.parse.urlencode({
+              "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+              "assertion": assertion,
+          }).encode()
+          with urllib.request.urlopen(urllib.request.Request(sa["token_uri"], data=token_body)) as resp:
+              access_token = json.load(resp)["access_token"]
+          api_base = os.environ.get("PLAY_API_BASE", "https://androidpublisher.googleapis.com/androidpublisher/v3")
+          def api(method, path, body=None):
+              headers = {"Authorization": f"Bearer {access_token}"}
+              if body is not None:
+                  headers["Content-Type"] = "application/json"
+              request = urllib.request.Request(f"{api_base}{path}", data=body, headers=headers, method=method)
+              with urllib.request.urlopen(request) as resp:
+                  raw = resp.read()
+                  return json.loads(raw) if raw else {}
+          # Play reads happen inside an edit session: open one, read, then discard it.
+          edit_id = api("POST", "/applications/app.restora.live/edits", b"{}")["id"]
+          try:
+              tracks = api("GET", f"/applications/app.restora.live/edits/{edit_id}/tracks").get("tracks", [])
+              bundles = api("GET", f"/applications/app.restora.live/edits/{edit_id}/bundles").get("bundles", [])
+              apks = api("GET", f"/applications/app.restora.live/edits/{edit_id}/apks").get("apks", [])
+          finally:
+              api("DELETE", f"/applications/app.restora.live/edits/{edit_id}")
+          codes = [
+              int(code)
+              for track in tracks
+              for release in track.get("releases", [])
+              for code in release.get("versionCodes", [])
+          ]
+          codes += [int(item["versionCode"]) for item in bundles + apks]
+          if not codes:
+              sys.exit("::error::No existing Play version codes found; refusing to guess the next code.")
+          next_code = max(codes) + 1
+          with open(os.environ["GITHUB_ENV"], "a") as env_file:
+              env_file.write(f"VERSION_CODE={next_code}\n")
+          print(f"Play version code: {max(codes)} -> {next_code}")
+          PYEOF
+
+      - name: Build release outputs in one Gradle invocation
+        working-directory: android
+        run: |
+          set -euo pipefail
+          tasks=(:app:assembleRelease)
+          if [[ "$PLAY_BUILD" == true ]]; then
+            test "${USE_RELEASE_KEY:-}" = true
+            grep -Eq 'versionCode [0-9]+' app/build.gradle
+            test -n "${VERSION_CODE:-}"
+            sed -i -E "s/versionCode [0-9]+/versionCode $VERSION_CODE/" app/build.gradle
+            tasks+=(:app:bundleRelease)
+          elif [[ "$EMULATOR_ONLY" == true ]]; then
+            tasks+=(-PreactNativeArchitectures=x86_64)
+          fi
+          # Leave room for Kotlin, Metro and the NDK on smaller runners.
+          heap=$(awk '/^MemTotal:/ {print int($2 / 2048)}' /proc/meminfo)
+          if (( heap > 6144 )); then heap=6144; fi
+          if [[ -n "${CCACHE_DIR:-}" ]]; then ccache --zero-stats; fi
+          started=$SECONDS
+          ./gradlew "${tasks[@]}" --parallel --build-cache --stacktrace \
+            "-Dorg.gradle.jvmargs=-Xmx${heap}m -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8" \
+            '-Pexpo.inlineModules.watchedDirectories=[]'
+          echo "Gradle took $((SECONDS - started)) seconds with a ${heap} MiB heap." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report native compiler hits
+        if: always() && steps.compiler.outputs.enabled == 'true'
+        run: |
+          echo '### Native compiler cache' >> "$GITHUB_STEP_SUMMARY"
+          ccache --show-stats | tee "$RUNNER_TEMP/ccache-stats" | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/ccache-stats"
 
       - name: Validate Android APK
         run: |
@@ -132,4 +339,36 @@ jobs:
           name: Restora-android-${{ github.run_number }}
           path: artifacts/Restora-android.apk
           if-no-files-found: error
-          retention-days: 30
+          compression-level: 0
+          retention-days: 7
+
+      - name: Verify signed bundle
+        if: env.PLAY_BUILD == 'true'
+        run: |
+          bundle=android/app/build/outputs/bundle/release/app-release.aab
+          unzip -tqq "$bundle"
+          jarsigner -verify "$bundle" | grep 'jar verified'
+          keytool -printcert -jarfile "$bundle" | grep -F 'SHA256:' > "$RUNNER_TEMP/bundle.cert"
+          keytool -list -v -keystore android/app/upload-keystore.keystore -storepass:env KEYSTORE_PASSWORD -alias "$KEY_ALIAS" | grep -F 'SHA256:' > "$RUNNER_TEMP/key.cert"
+          diff -w "$RUNNER_TEMP/key.cert" "$RUNNER_TEMP/bundle.cert"
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+
+      - name: Save internal bundle
+        if: env.PLAY_BUILD == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: internal-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+      - name: Save native objects for later builds
+        # Pull request caches stay scoped to the merge ref. Use a separate key for the emulator ABI.
+        if: (env.PLAY_BUILD == 'true' || github.event_name == 'pull_request') && steps.compiler.outputs.enabled == 'true' && steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/android-ccache
+          key: ${{ steps.native.outputs.cache-primary-key }}

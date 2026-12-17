@@ -1,5 +1,6 @@
 import type Me from '@shared/me';
 import { useState } from 'react';
+import api from '@/config/api';
 import authClient from '@/config/auth_api';
 import useAuthStore from '@/store/auth_store';
 import Button from '@/ui/button';
@@ -11,32 +12,47 @@ const GOOGLE_ERRORS: Record<string, string> = {
   'unable to create user': 'Google has not confirmed this email, so we could not make an account with it. Create an account with your email instead.',
 };
 
-/** Google's own sign-in sheet; its ID token signs them in to Restora, and the answer carries `/me`. */
-export default function GoogleButton() {
+/** Better Auth opens the browser and resumes this app after the OAuth callback. */
+async function browserSignIn() {
+  const { error } = await authClient.signIn.social({ provider: 'google', callbackURL: '/' });
+  if (error) return toast.error(error.message || 'Could not start Google sign-in.');
+  if (!(await authClient.getCookie())) return;
+  const { data } = await api.get<Me>('/me');
+  useAuthStore.getState().setMe(data);
+}
+
+async function nativeToken() {
+  const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = await import('@react-native-google-signin/google-signin');
+  try {
+    GoogleSignin.configure({ webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim(), iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim() });
+    await GoogleSignin.hasPlayServices();
+    const response = await GoogleSignin.signIn();
+    if (!isSuccessResponse(response)) return null;
+    if (!response.data.idToken) throw new Error('Google did not return an ID token');
+    await GoogleSignin.signOut().catch(() => undefined);
+    return response.data.idToken;
+  } catch (error) {
+    if (isErrorWithCode(error) && (error.code === statusCodes.IN_PROGRESS || error.code === statusCodes.SIGN_IN_CANCELLED)) return null;
+    throw error;
+  }
+}
+
+export default function GoogleButton({ flow }: { flow: 'native' | 'browser' }) {
   const [busy, setBusy] = useState(false);
 
   const signIn = async () => {
-    // Loaded on tap: the native module is missing in Expo Go, where importing it would crash.
-    const { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } = await import('@react-native-google-signin/google-signin');
+    if (busy) return;
     setBusy(true);
     try {
-      GoogleSignin.configure({ webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID, iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID });
-      await GoogleSignin.hasPlayServices();
-      const response = await GoogleSignin.signIn();
-      // Cancelled: nothing to say.
-      if (!isSuccessResponse(response) || !response.data.idToken) return;
-      // Only the token is needed. Forgetting the Google account on the phone lets them pick another one next time.
-      await GoogleSignin.signOut();
-      const { data, error } = await authClient.signIn.social({ provider: 'google', idToken: { token: response.data.idToken } });
+      if (flow === 'browser') return await browserSignIn();
+      const token = await nativeToken();
+      if (!token) return;
+      const { data, error } = await authClient.signIn.social({ provider: 'google', idToken: { token } });
       if (error) return toast.error(GOOGLE_ERRORS[error.message ?? ''] ?? error.message ?? 'Could not sign in with Google. Try again.');
-      useAuthStore.getState().setMe((data as unknown as { me: Me }).me);
-    } catch (err) {
-      if (isErrorWithCode(err) && err.code === statusCodes.IN_PROGRESS) return;
-      toast.error(
-        isErrorWithCode(err) && err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE
-          ? 'Google Play services is missing or out of date on this phone.'
-          : 'Could not sign in with Google. Try again.'
-      );
+      const me = (data as unknown as { me?: Me })?.me ?? (await api.get<Me>('/me')).data;
+      useAuthStore.getState().setMe(me);
+    } catch {
+      toast.error('Could not sign in with Google. Try again.');
     } finally {
       setBusy(false);
     }

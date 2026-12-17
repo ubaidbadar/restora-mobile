@@ -14,6 +14,7 @@ import DishRow from './dish_row';
 import DishTile from './dish_tile';
 
 interface MenuGridProps extends FormComponentProps {
+  density?: 'comfortable' | 'balanced' | 'compact';
   menu: Menu;
   search: string;
   category: string;
@@ -29,13 +30,14 @@ const addItem = (items: CartItem[], item: CartItem): CartItem[] =>
   items.some((line) => line.key === item.key) ? items.map((line) => (line.key === item.key ? { ...line, qty: line.qty + item.qty } : line)) : [...items, item];
 
 /** The dishes: rows on phones, tiles on tablets. Reads `items` only to show each dish's quantity; taps write `items`. */
-export default function MenuGrid({ menu, search, category, header, categories, wide, allItems, control, setValue }: MenuGridProps) {
+export default function MenuGrid({ menu, search, category, header, categories, wide, density, allItems, control, setValue }: MenuGridProps) {
   const items: CartItem[] = useWatch({ control, name: 'items' }) ?? [];
   const width = useWindowDimensions().width;
   const shown = filterMenu(menu, search, category);
   const save = (next: CartItem[]) => setValue('items', next, { shouldDirty: true, shouldValidate: next.length > 0 });
   // Tiles about 150 wide in the menu pane (the order panel takes 384 beside it).
-  const columns = wide ? Math.max(2, Math.floor((width - 384) / 150)) : 1;
+  const available = width - (wide ? 384 : 0);
+  const columns = density === 'comfortable' ? 1 : density === 'compact' ? Math.max(1, Math.floor(available / 128)) : wide ? Math.max(2, Math.floor(available / 150)) : 1;
 
   const props = (dish: MenuItem) => ({
     dish,
@@ -64,10 +66,10 @@ export default function MenuGrid({ menu, search, category, header, categories, w
       keyboardDismissMode="on-drag"
       automaticallyAdjustKeyboardInsets
       className="flex-1"
-      contentContainerClassName={wide ? 'gap-2.5 px-4 pt-3 pb-4' : 'px-4 pt-3 pb-32'}
+      contentContainerClassName={columns > 1 ? wide ? 'gap-2.5 px-4 pt-3 pb-4' : 'gap-2.5 px-4 pt-3 pb-32' : 'px-4 pt-3 pb-32'}
       columnWrapperClassName={columns > 1 ? 'gap-2.5' : undefined}
       ListEmptyComponent={<EmptyState icon="search" title="Nothing to show" text="Try another search or category." />}
-      renderItem={({ item, index }) => (wide ? <DishTile {...props(item)} /> : <DishRow {...props(item)} first={index === 0} last={index === shown.length - 1} />)}
+      renderItem={({ item, index }) => (columns > 1 ? <DishTile {...props(item)} /> : <DishRow {...props(item)} first={index === 0} last={index === shown.length - 1} />)}
     />
     </View>
   );

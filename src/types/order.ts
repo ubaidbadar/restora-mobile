@@ -23,6 +23,12 @@ export default interface Order {
   taxRate: number;
   tax: number;
   deliveryFee: number;
+  verificationCode?: string;
+  paymentPendingSync?: boolean;
+  payments?: { method: PaymentMethod | 'khata'; amount: number }[];
+  serviceChargeType?: 'percentage' | 'fixed';
+  serviceChargeValue?: number;
+  serviceCharge?: number;
   total: number;
   /** How the customer paid. Empty until they pay; tax is added then. */
   paymentMethod?: PaymentMethod;
