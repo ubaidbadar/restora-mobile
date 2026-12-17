@@ -37,7 +37,7 @@ Tabs show by permission and are fixed while the navigator is mounted; switching 
 | Long task (new order, profile) | Pushed screen with a native header and back swipe; leaving a started order asks first. |
 | All actions of a row | Long-press → native menu; the same menu behind the ⋯ button. |
 | Main action of a row | Swipe (orders: swipe right to move to the next status). |
-| Danger (cancel order, sign out) | Native alert with a destructive button. |
+| Danger (cancel order, sign out) | Restora confirmation sheet with a destructive button. |
 | Loading | Skeletons in the shape of the content; never a blank screen. |
 | Offline | A pill above the bottom edge: "Offline · 3 waiting"; tap to sync when back. Orders still work. |
 

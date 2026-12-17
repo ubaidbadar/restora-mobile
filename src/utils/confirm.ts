@@ -1,25 +1,7 @@
-import { Alert } from 'react-native';
+import useConfirmStore from '@/store/confirm_store';
+import type ConfirmOptions from '@/types/confirm_options';
 
-interface ConfirmOptions {
-  title: string;
-  message?: string;
-  /** The action's button, e.g. "Cancel order". */
-  confirmLabel: string;
-  /** Red, for what can't be undone. */
-  destructive?: boolean;
-}
-
-/** The platform's alert with "Keep" and the action. Resolves `true` when they confirm. */
-export default function confirm({ title, message, confirmLabel, destructive = false }: ConfirmOptions) {
-  return new Promise<boolean>((resolve) =>
-    Alert.alert(
-      title,
-      message,
-      [
-        { text: 'Keep', style: 'cancel', onPress: () => resolve(false) },
-        { text: confirmLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) }
-    )
-  );
+/** Restora's themed confirmation sheet. True only after the user confirms and the sheet closes. */
+export default function confirm(options: ConfirmOptions) {
+  return new Promise<boolean>((resolve) => useConfirmStore.getState().open(options, resolve));
 }

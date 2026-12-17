@@ -93,3 +93,32 @@ appId: app.restora.live
             id: "order-new"
           timeout: 10000
       - assertNotVisible: "Discard this order\\?"
+# The global confirmation uses Restora's sheet, and dismissing it must never sign out.
+- openLink: "restora://more"
+- scrollUntilVisible:
+    element:
+      id: "sign-out"
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: "sign-out"
+- assertVisible: "Sign out\\?"
+- assertVisible:
+    id: "confirm-cancel"
+- tapOn:
+    id: "confirm-cancel"
+- extendedWaitUntil:
+    notVisible:
+      id: "confirm-accept"
+    timeout: 10000
+- tapOn:
+    id: "sign-out"
+- assertVisible:
+    id: "confirm-accept"
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: "confirm-accept"
+    timeout: 10000
+- assertVisible:
+    id: "order-new"

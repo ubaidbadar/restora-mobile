@@ -5,8 +5,8 @@ import type ShowTools from '@/types/show_tools';
 const EXIT_DURATION = 400;
 
 /** Open state for one overlay (used by `withOverlay`). */
-export default function useShow(): ShowTools {
-  const [state, setState] = useState<ShowTools['state']>('');
+export default function useShow(initiallyOpen = false): ShowTools {
+  const [state, setState] = useState<ShowTools['state']>(initiallyOpen ? 'active' : '');
 
   useEffect(() => {
     if (state !== 'close') return;

@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
 import { router, useNavigation, usePreventRemove } from 'expo-router';
 import { useWatch } from 'react-hook-form';
 import useShow from '@/hooks/useShow';
 import type FormComponentProps from '@/types/form_component_props';
-import Button from '@/ui/button';
-import SheetPanel from '@/ui/sheet_panel';
+import ConfirmPanel from '@/ui/confirm_panel';
 
 /** Keep the first blocked action until the user decides. Only replay it once the guard is off. */
 export default function LeaveGuard({ control, message }: Pick<FormComponentProps, 'control' | 'message'>) {
@@ -33,22 +31,18 @@ export default function LeaveGuard({ control, message }: Pick<FormComponentProps
 
   if (!sheet.state || saved) return null;
   return (
-    <SheetPanel {...sheet} title="Discard this order?">
-      <View className="gap-4">
-        <Text className="text-base text-body">Your unsaved changes will be lost.</Text>
-        <Button variant="outline" onPress={sheet.close}>Keep editing</Button>
-        <Button
-          testID="order-discard"
-          variant="destructive"
-          disabled={sheet.state !== 'active'}
-          onPress={() => {
-            setDiscard(true);
-            sheet.close();
-          }}
-        >
-          Discard
-        </Button>
-      </View>
-    </SheetPanel>
+    <ConfirmPanel
+      {...sheet}
+      title="Discard this order?"
+      message="Your unsaved changes will be lost."
+      cancelLabel="Keep editing"
+      confirmLabel="Discard"
+      confirmTestID="order-discard"
+      destructive
+      onConfirm={() => {
+        setDiscard(true);
+        sheet.close();
+      }}
+    />
   );
 }
