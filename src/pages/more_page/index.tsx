@@ -4,7 +4,6 @@ import useAuthStore from '@/store/auth_store';
 import { ScrollView, Text } from 'react-native';
 import PageHeader from '@/components/page_header';
 import TabScreen from '@/components/tab_screen';
-import ReceiptSettings from './receipt_settings';
 import AccountCard from './account_card';
 import AppearanceSection from './appearance_section';
 import DeleteAccountButton from './delete_account_button';
@@ -26,7 +25,6 @@ export default function MorePage() {
       <AccountCard />
       <PagesSection />
       <ManageSection />
-      {can(useAuthStore.getState().me?.workplace, 'settings:manage') && <ReceiptSettings />}
       <MoreSection title="Working at">
         <WorkplaceSection />
       </MoreSection>

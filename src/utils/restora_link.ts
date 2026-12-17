@@ -25,8 +25,6 @@ export default function restoraLink(path: string) {
     }
     const edit = route.match(/^\/orders\/([a-f0-9]{24})\/edit$/i);
     if (edit) return '/open?target=edit&id=' + edit[1];
-    if (route === '/settings/invoices') return '/open?target=customer-receipt';
-    if (route === '/settings/kitchen') return '/open?target=kitchen-receipt';
     const email = url.searchParams.get('email') || '';
     const address = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254 ? '?email=' + encodeURIComponent(email) : '';
     if (route === '/login' || route === '/sign_in') return '/sign_in';
@@ -47,7 +45,6 @@ export default function restoraLink(path: string) {
       }
       return '/open?' + params.toString();
     }
-    if (route === '/settings/customer-receipt' || route === '/settings/kitchen-receipt') return '/open?target=' + route.slice(10);
     const page = route.slice(1).replace(/^(more|settings)\//, '');
     if (['orders', 'customers', 'tables', 'menu', 'reservations', 'today', 'staff', 'printers', 'more'].includes(page)) return '/open?target=' + page;
     return '/';

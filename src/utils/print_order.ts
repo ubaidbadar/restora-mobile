@@ -173,10 +173,10 @@ function buildPrintHtml(order: Order, kind: 'kitchen' | 'receipt', width: 32 | 4
     </article>`);
 }
 
-export default async function printOrder(order: Order, kind: 'kitchen' | 'receipt', sample?: ReceiptHeader & { paper?: '58' | '80' }) {
+export default async function printOrder(order: Order, kind: 'kitchen' | 'receipt') {
   try {
     const { width, layout, calibration: saved } = await preferences.read();
-    const html = buildPrintHtml(order, kind, (sample?.paper ?? width) === '58' ? 32 : 48, { layout, ...sample });
+    const html = buildPrintHtml(order, kind, width === '58' ? 32 : 48, { layout });
     await Print.printAsync({ html: calibration.apply(html, saved) });
   } catch {
     toast.error('Could not open printing');

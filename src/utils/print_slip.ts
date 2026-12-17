@@ -15,8 +15,7 @@ export default async function printSlip(order: Order, kind: 'kitchen' | 'receipt
   const localCopy = kind === 'kitchen' ? { ...order, dailyToken: String(order.dailyToken) + ' REPRINT' } : order;
   let accepted = false;
   try {
-    const layout = kind === 'receipt' ? { layout: saved.layout } : {};
-    const { data } = await api.post<{ queued: number; jobIds?: string[] }>('/print-jobs', { orderId: order._id, kind, ...layout });
+    const { data } = await api.post<{ queued: number; jobIds?: string[] }>('/print-jobs', { orderId: order._id, kind });
     if (data.queued > 0) {
       accepted = true;
       toast.info('Queued · Waiting for Restora PC');
