@@ -93,13 +93,32 @@ appId: app.restora.live
             id: "order-new"
           timeout: 10000
       - assertNotVisible: "Discard this order\\?"
-# The global confirmation uses Restora's sheet, and dismissing it must never sign out.
-- openLink: "restora://more"
+# If there was no plain dish, the empty order is still open. Close it normally.
+- runFlow:
+    when:
+      visible:
+        id: "order-add-customer"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "order-new"
+    timeout: 15000
+- assertNotVisible:
+    id: "order-add-customer"
+# Use the actual More tab. The sign-out button must be above the floating New order tab,
+# not merely visible in Android's hierarchy underneath the overlay.
+- tapOn: "More"
+- waitForAnimationToEnd
 - scrollUntilVisible:
     element:
       id: "sign-out"
     direction: DOWN
+    centerElement: true
     timeout: 20000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "order-add-customer"
 - tapOn:
     id: "sign-out"
 - assertVisible: "Sign out\\?"
@@ -111,8 +130,14 @@ appId: app.restora.live
     notVisible:
       id: "confirm-accept"
     timeout: 10000
+- waitForAnimationToEnd
+- assertVisible:
+    id: "sign-out"
+- assertNotVisible:
+    id: "order-add-customer"
 - tapOn:
     id: "sign-out"
+- assertVisible: "Sign out\\?"
 - assertVisible:
     id: "confirm-accept"
 - back
@@ -122,3 +147,7 @@ appId: app.restora.live
     timeout: 10000
 - assertVisible:
     id: "order-new"
+- assertVisible:
+    id: "sign-out"
+- assertNotVisible:
+    id: "order-add-customer"
