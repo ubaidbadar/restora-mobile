@@ -1,6 +1,7 @@
 import { Pressable, Switch, Text, View } from 'react-native';
 import can from '@shared/can';
 import FormSheet from '@/components/form_sheet';
+import MenuPhoto from '@/components/menu_photo';
 import api from '@/config/api';
 import useAuthStore from '@/store/auth_store';
 import type Menu from '@/types/menu';
@@ -65,9 +66,10 @@ export default function DealRow({ deal, menu, onSaved, onDeleted }: DealRowProps
 
   const body = (onPress?: () => void) => (
     <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityHint={onPress ? 'Edit or delete' : undefined} className={`min-h-18 flex-row items-center gap-3 rounded-card border border-border px-4 py-3 active:opacity-70 ${deal.hidden || deal.soldOut || partSoldOut ? 'bg-sunken' : 'bg-surface'}`}>
+      <MenuPhoto item={deal} />
       <View className="flex-1 gap-0.5">
         <View className="flex-row flex-wrap items-center gap-1.5">
-          <Text numberOfLines={1} className="shrink text-base font-semibold text-ink">
+          <Text numberOfLines={2} className="shrink text-base font-semibold text-ink">
             {deal.name}
           </Text>
           {deal.hidden && <Badge>Hidden</Badge>}

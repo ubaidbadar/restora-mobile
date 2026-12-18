@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import MenuPhoto from '@/components/menu_photo';
 import Icon from '@/ui/icon';
 import priceRange from '@/utils/price_range';
 import defaultLine from './default_line';
@@ -25,12 +26,13 @@ export default function DishTile({ dish, groups, contents, lines, onAdd }: DishP
           accessibilityLabel={plain ? `Add ${dish.name}` : `Choose ${dish.name}`}
           accessibilityHint={contents || undefined}
           onPress={plain ? () => onAdd(defaultLine(dish, groups)) : open}
-          className={`h-28 flex-1 justify-between rounded-card border-2 p-3 active:bg-sunken ${qty ? 'border-primary bg-primary-soft' : 'border-border bg-surface'}`}
+          className={`min-h-44 flex-1 gap-2 rounded-card border-2 p-3 active:bg-sunken ${qty ? 'border-primary bg-primary-soft' : 'border-border bg-surface'}`}
         >
+          <MenuPhoto item={dish} tile />
           <Text numberOfLines={2} className="text-base font-medium text-ink">
             {dish.name}
           </Text>
-          <View className="flex-row items-center gap-1">
+          <View className="mt-auto flex-row flex-wrap items-center gap-1">
             <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-ink">
               {priceRange(dish.sizes)}
             </Text>

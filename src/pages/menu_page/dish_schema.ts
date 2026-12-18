@@ -2,6 +2,7 @@ import { z } from 'zod';
 import amountField from '@/utils/amount_field';
 import idListField from '@/utils/id_list_field';
 import requiredText from '@/utils/required_text';
+import photoSchema from './photo_schema';
 
 // A dish needs a price: a blank box is an error, not Rs 0.
 const price = z.union([z.number(), z.string().trim().min(1, 'Enter the price')]).pipe(amountField);
@@ -11,6 +12,7 @@ const sizeRow = z.object({ _id: z.string().optional(), name: z.string().trim().m
 const dishSchema = z.object({
   name: requiredText('Enter the dish name').pipe(z.string().max(80)),
   categoryId: requiredText('Pick a category'),
+  photo: photoSchema,
   description: z.string().trim().max(200).default(''),
   sizes: z
     .array(sizeRow)

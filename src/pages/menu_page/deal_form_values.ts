@@ -5,6 +5,7 @@ export default function dealFormValues(deal: MenuItem) {
   return {
     name: deal.name,
     categoryId: deal.categoryId,
+    photo: deal.photo,
     description: deal.description ?? '',
     sizeId: deal.sizes[0]?._id,
     price: String(deal.sizes[0]?.price ?? ''),

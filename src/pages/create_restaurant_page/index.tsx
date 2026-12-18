@@ -10,7 +10,7 @@ import Form from '@/ui/form';
 import IconButton from '@/ui/icon_button';
 import Input from '@/ui/input';
 import fieldError from '@/utils/field_error';
-import LogoField from './logo_field';
+import PhotoField from '@/components/photo_field';
 import createRestaurantSchema from './schema';
 
 /**
@@ -92,7 +92,7 @@ export default function CreateRestaurantPage() {
                   )}
 
                   <View className="gap-4">
-                    <LogoField {...form} />
+                    <PhotoField name="logo" {...form} />
                     <Input label="Restaurant name" placeholder="e.g. Tandoor House" autoCapitalize="words" required {...form.register('name')} error={fieldError(form.errors, 'name')} />
                     <View className="gap-4 border-t border-border pt-5">
                       <View>

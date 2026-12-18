@@ -8,6 +8,7 @@ export default interface MenuItem {
   description?: string;
   /** Photo URL, when one was uploaded. */
   photo?: string;
+  photoSizes?: { sm?: string; md?: string };
   sizes: MenuSize[];
   addonGroupIds: string[];
   /** A deal: the dishes in it, sold together at its own price. Empty for a dish. */
