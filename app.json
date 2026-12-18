@@ -14,6 +14,7 @@
     "ios": {
       "bundleIdentifier": "app.restora.live",
       "supportsTablet": true,
+      "associatedDomains": ["applinks:app.restora.live", "webcredentials:app.restora.live", "applinks:restora.live", "webcredentials:restora.live"],
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": true
       }
