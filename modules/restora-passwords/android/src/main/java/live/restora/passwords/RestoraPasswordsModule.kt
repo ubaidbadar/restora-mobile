@@ -39,7 +39,7 @@ class RestoraPasswordsModule : Module() {
     AsyncFunction("save") Coroutine { email: String, password: String ->
       withContext(Dispatchers.Main) {
         val activity = appContext.throwingActivity
-        CredentialManager.create(activity).createCredential(activity, CreatePasswordRequest(email, password))
+        CredentialManager.create(activity).createCredential(activity, CreatePasswordRequest(email, password, preferImmediatelyAvailableCredentials = true))
         Unit
       }
     }

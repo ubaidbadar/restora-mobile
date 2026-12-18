@@ -43,12 +43,12 @@ export default function SignInPage() {
           return router.push({ pathname: '/check_email', params: { email: data.email } });
         }
         if (error) return onError(error.message ?? 'Could not sign in. Try again.');
-        if (passwordManager && !picked && answer) {
-          // Cancelling or failing to save must never turn a successful login into a failure.
-          await passwordManager.save(data.email, data.password).catch(() => undefined);
-        }
         onSuccess('');
         useAuthStore.getState().setMe((answer as unknown as { me: Me }).me);
+        // The provider may wait for user input. Never block navigation on its response.
+        if (passwordManager && !picked && answer) {
+          void passwordManager.save(data.email, data.password).catch(() => undefined);
+        }
       }}
       fields={({ register, errors, setFocus, onSubmit, watch, setValue, loading }) => (
         <>

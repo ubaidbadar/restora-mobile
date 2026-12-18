@@ -16,6 +16,16 @@ appId: app.restora.live
 - waitForAnimationToEnd
 - tapOn:
     id: "auth-submit"
+# Decline any system password prompt. Never save the test account on the runner.
+- extendedWaitUntil:
+    visible:
+      text: "(?i).*(save .*password|google password manager|new order).*"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "(?i).*(save .*password|google password manager).*"
+    commands:
+      - back
 - extendedWaitUntil:
     visible:
       id: "order-new"
