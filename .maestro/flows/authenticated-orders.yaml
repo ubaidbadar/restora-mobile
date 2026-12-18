@@ -1,9 +1,6 @@
 appId: app.restora.live
 ---
-- launchApp:
-    clearState: true
-- tapOn: "Sign in"
-- assertVisible: "Welcome back to Restora."
+- runFlow: ../shared/open-sign-in.yaml
 - tapOn: "Email"
 - assertVisible:
     text: "Email"

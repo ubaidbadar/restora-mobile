@@ -1,0 +1,20 @@
+appId: app.restora.live
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Every order, every guest, one place."
+    timeout: 45000
+- scrollUntilVisible:
+    element:
+      text: "Sign in"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Sign in"
+- extendedWaitUntil:
+    visible:
+      id: "auth-email"
+    timeout: 15000
+- assertVisible: "Welcome back to Restora."
+- assertVisible: "Email"
+- assertVisible: "Password"
