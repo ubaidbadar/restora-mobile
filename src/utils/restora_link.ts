@@ -5,7 +5,7 @@ export default function restoraLink(path: string) {
     const url = new URL(path, 'https://app.restora.live');
     if (url.username || url.password || url.port) return '/';
     const custom = url.protocol === 'restora:';
-    if (!custom && url.origin !== 'https://app.restora.live') return '/';
+    if (!custom && url.origin !== 'https://app.restora.live' && url.origin !== 'https://restora.live') return '/';
     const host = custom && url.hostname && url.hostname !== 'app.restora.live' ? '/' + url.hostname : '';
     const route = (host + url.pathname).replace(/\/+$/, '') || '/';
     // A native launch or OAuth return to restora:// must keep the normal startup route.

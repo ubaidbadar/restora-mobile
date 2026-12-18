@@ -12,7 +12,10 @@ module.exports = function withRestoraCredentials(config) {
     return mod;
   });
   return withStringsXml(config, mod => {
-    const statements = JSON.stringify([{ include: 'https://app.restora.live/.well-known/assetlinks.json' }]);
+    const statements = JSON.stringify([
+    { include: 'https://app.restora.live/.well-known/assetlinks.json' },
+    { include: 'https://restora.live/.well-known/assetlinks.json' },
+      ]);
     const resources = mod.modResults.resources;
     resources.string = [
       ...(resources.string || []).filter(entry => entry.$.name !== name),

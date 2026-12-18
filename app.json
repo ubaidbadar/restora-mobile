@@ -127,6 +127,106 @@
               "pathPattern": "/orders/......................../edit"
             }
           ]
+        },
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/login"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/signup"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/verify-email"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/reset-password"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/orders"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/orders/new"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/customers"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/tables"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/reservations"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/menu"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/more"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/today"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "pathPrefix": "/invite/"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/settings/printers"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/settings/staff"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "pathPattern": "/customers/........................"
+            },
+            {
+              "scheme": "https",
+              "host": "restora.live",
+              "pathPattern": "/orders/......................../edit"
+            }
+          ]
         }
       ]
     },
