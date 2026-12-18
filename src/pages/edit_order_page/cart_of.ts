@@ -19,9 +19,11 @@ export default function cartOf(order: Order, menu: Menu): CartItem[] {
     const options = menu.addonGroups.filter((group) => dish.addonGroupIds.includes(group._id)).flatMap((group) => group.options);
     const addons = line.addonIds ? options.filter((option) => line.addonIds!.includes(option._id)) : options.filter((option) => line.addons?.some((addon) => addon.name === option.name));
     const cart = cartItemOf(dish, size, addons, line.note);
-    // The same dish, size, add-ons and note twice is one line.
-    const same = lines.get(cart.key);
-    lines.set(cart.key, { ...cart, menuPrice: line.menuPrice ?? cart.price, price: line.price,
+    // Keep different saved unit prices separate, even when the dish and options match.
+    const menuPrice = line.menuPrice ?? cart.price;
+    const key = line.price !== menuPrice ? `${cart.key}|price:${line.price}` : cart.key;
+    const same = lines.get(key);
+    lines.set(key, { ...cart, key, menuPrice, price: line.price,
       savedPrice: line.price, priceOverridden: order.pendingSync && 'priceOverridden' in line && line.priceOverridden === true, qty: (same?.qty ?? 0) + line.qty });
   });
   return [...lines.values()];

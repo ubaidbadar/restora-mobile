@@ -1,9 +1,11 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useWatch } from 'react-hook-form';
 import { z } from 'zod';
-import Can from '@/components/can';
+import can from '@shared/can';
 import FormSheet from '@/components/form_sheet';
 import Button from '@/ui/button';
+import Icon from '@/ui/icon';
+import useAuthStore from '@/store/auth_store';
 import Input from '@/ui/input';
 import QtyStepper from '@/components/qty_stepper';
 import type CartItem from '@/types/cart_item';
@@ -20,6 +22,7 @@ const unitPrice = z.object({
 /** The lines in the cart. Reads `items` from the form and writes quantity changes back with setValue. */
 export default function CartLines({ control, setValue, errors }: FormComponentProps) {
   const items: CartItem[] = useWatch({ control, name: 'items' }) ?? [];
+  const customPrices = useAuthStore((state) => state.me?.workplace?.settings.orderActions?.customPrices === true && can(state.me.workplace, 'orders:discount'));
   const error = fieldError(errors, 'items');
 
   if (!items.length) {
@@ -43,31 +46,36 @@ export default function CartLines({ control, setValue, errors }: FormComponentPr
             </Text>
             {lineDetails(line) !== '' && <Text className="text-sm text-body">{lineDetails(line)}</Text>}
             {line.note && <Text className="text-sm italic text-muted">“{line.note}”</Text>}
-            <Text className="text-sm text-muted">{formatRs(line.price)} each · {formatRs(line.price * line.qty)}</Text>
-            {line.menuPrice !== undefined && line.price !== line.menuPrice && (
-              <Can permission="orders:discount">
-                <Button variant="primaryLink" size="sm" className="self-start" onPress={() => {
-                  const price = line.menuPrice ?? line.price;
-                  setValue('items.' + index, { ...line, price, priceOverridden: price !== (line.savedPrice ?? price) }, { shouldDirty: true });
-                }}>{'Restore menu price · ' + formatRs(line.menuPrice)}</Button>
-              </Can>
-            )}
-            <Can permission="orders:discount">
+            <View className="flex-row flex-wrap items-center gap-2">
+              {customPrices ? (
               <FormSheet
                 title={line.name}
+                full={false}
+                submitLabel="Update price"
                 schema={unitPrice}
                 defaultValues={{ price: String(line.price) }}
                 onSave={({ price }) => {
                   const menuPrice = line.menuPrice ?? line.price;
                   setValue('items.' + index, { ...line, price, menuPrice, priceOverridden: price !== (line.savedPrice ?? menuPrice) }, { shouldDirty: true });
                 }}
-                fields={({ register, errors: priceErrors }) => (
-                  <Input label="Unit price (Rs)" hint={'Menu price ' + formatRs(line.menuPrice ?? line.price)}
-                    keyboardType="decimal-pad" selectTextOnFocus {...register('price')} error={fieldError(priceErrors, 'price')} />
+                fields={({ register, errors: priceErrors, setValue: setPrice }) => (
+                  <>
+                    <Input label="Unit price (Rs)" hint={'Menu price ' + formatRs(line.menuPrice ?? line.price)}
+                      keyboardType="decimal-pad" selectTextOnFocus {...register('price')} error={fieldError(priceErrors, 'price')} />
+                    {line.menuPrice !== undefined && line.price !== line.menuPrice && <Button variant="primaryLink" onPress={() => setPrice('price', String(line.menuPrice), { shouldDirty: true })}>Restore menu price</Button>}
+                  </>
                 )}
-                component={({ open }) => <Button variant="ghost" className="self-start" onPress={open}>Edit price</Button>}
+                component={({ open }) => (
+                  <Pressable accessibilityRole="button" accessibilityLabel={'Edit price for ' + line.name} onPress={open} className="min-h-12 flex-row items-center gap-1">
+                    <Text className="text-sm font-medium text-primary">{formatRs(line.price)} each</Text>
+                    <Icon name="create-outline" size={16} className="accent-primary" />
+                  </Pressable>
+                )}
               />
-            </Can>
+              ) : <Text className="text-sm text-muted">{formatRs(line.price)} each</Text>}
+              <Text className="text-sm text-muted">· {formatRs(line.price * line.qty)}</Text>
+            </View>
+            {line.menuPrice !== undefined && line.price !== line.menuPrice && <Text className="text-xs text-muted">Menu price {formatRs(line.menuPrice)}</Text>}
           </View>
           <QtyStepper itemId={line.key} name={line.name} qty={line.qty} onChange={(key, qty) => setValue('items', setQty(items, key, qty), { shouldDirty: true })} />
         </View>

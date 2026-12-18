@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import type Me from '@shared/me';
 import { router } from 'expo-router';
 import api from '@/config/api';
 import ORDER_TYPE_LABELS from '@/constants/order_type_labels';
@@ -36,12 +38,13 @@ export default function LiveUpdates() {
       toast.warning(message, open);
     };
 
-    return listenOrders(
+    const connect = () => listenOrders(
       (order, created) => {
         // Only today's orders belong on the board; a change to an older one (e.g. paid from a customer's page) does not.
         if (order.removedAt) { reconcileRemovedOrders([order._id], ordersKey); return; }
         if (order.dayKey !== dayKey()) return;
         const before = (getCache.get(ordersKey) as Order[] | undefined)?.find((item) => item._id === order._id);
+        if (before?.updatedAt && order.updatedAt && before.updatedAt > order.updatedAt) return;
         getCache.update<Order[]>(ordersKey, (list) => (list ? upsertById(list, order) : list));
         if (order.tableId) {
           const row = { _id: order._id, dailyToken: Number(order.dailyToken), total: order.total, status: order.status, paymentStatus: order.paymentStatus, createdAt: order.createdAt };
@@ -55,7 +58,7 @@ export default function LiveUpdates() {
           return;
         }
         // A shared POS terminal stays quiet, and so does the phone that took the order.
-        if (useAuthStore.getState().me?.mode === 'pos' || (order.clientId && ownOrders.has(order.clientId))) return;
+        if (before || useAuthStore.getState().me?.mode === 'pos' || (order.clientId && ownOrders.has(order.clientId))) return;
         useOrderAlertStore.getState().add(order._id);
         const where = order.tableName ? `Table ${order.tableName}` : ORDER_TYPE_LABELS[order.type];
         const status = order.status === 'pending' ? 'new' : order.status;
@@ -70,22 +73,49 @@ export default function LiveUpdates() {
       },
       // After a break in the stream, load again what came in between: once today's board is here, only the orders
       // changed since its latest change (10 s before, for writes saved late).
-      () => {
+      () => reload(true)
+    );
+
+    let active = true;
+    let reading = false;
+    const reload = (reopened = false) => {
+        if (!active || reading || AppState.currentState !== 'active') return;
+        reading = true;
         const board = getCache.get(ordersKey) as Order[] | undefined;
         const latest = board?.every((order) => order.dayKey === dayKey()) ? board.reduce((max, order) => (order.updatedAt && order.updatedAt > max ? order.updatedAt : max), '') : '';
         if (latest) {
           const since = new Date(Date.parse(latest) - 10_000).toISOString();
-          api.get<Order[]>('/orders', { params: { since, includeRemoved: 'true' } }).then((res) => {
+          void api.get<Order[]>('/orders', { params: { since, includeRemoved: 'true' } }).then((res) => {
+          if (!active) return;
           const removed = res.data.filter(order => order.removedAt).map(order => order._id);
           if (removed.length) reconcileRemovedOrders(removed, ordersKey);
-          getCache.update<Order[]>(ordersKey, list => res.data.filter(order => !order.removedAt).reduce(upsertById, list ?? []));
-        }, () => {});
+          getCache.update<Order[]>(ordersKey, list => res.data.filter(order => !order.removedAt).reduce((current, order) => {
+            const existing = current.find(item => item._id === order._id);
+            return existing?.updatedAt && order.updatedAt && existing.updatedAt > order.updatedAt ? current : upsertById(current, order);
+          }, list ?? []));
+        }, () => {}).finally(() => { reading = false; });
         } else {
-          api.get('/orders').then((res) => getCache.set(ordersKey, res.data), () => {});
+          void api.get('/orders').then((res) => { if (active) getCache.set(ordersKey, res.data); }, () => {}).finally(() => { reading = false; });
         }
-        if (getCache.get(floorKey)) api.get('/tables/floor').then((res) => getCache.set(floorKey, res.data), () => {});
-      }
-    );
+        if (getCache.get(floorKey)) api.get('/tables/floor').then((res) => { if (active) getCache.set(floorKey, res.data); }, () => {});
+        if (reopened) void api.get<Me>('/me').then(({ data }) => {
+          if (active && data.workplace && getCache.keyOf('/orders') === ordersKey)
+            useAuthStore.getState().setWorkplace({ settings: data.workplace.settings, permissions: data.workplace.permissions });
+        }, () => {});
+    };
+    let stop = connect();
+    // Reopen on foreground: Android can freeze an apparently connected stream in the background.
+    const subscription = AppState.addEventListener('change', state => {
+      stop();
+      if (state === 'active') { stop = connect(); reload(true); }
+    });
+    const recovery = setInterval(() => reload(), 15_000);
+    return () => {
+      active = false;
+      stop();
+      subscription.remove();
+      clearInterval(recovery);
+    };
   }, []);
 
   return null;

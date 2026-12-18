@@ -58,6 +58,7 @@ export default function CreateRestaurantPage() {
                       <IconButton
                         icon="chevron-back"
                         label="Back"
+                        size="sm"
                         className="-ms-2"
                         onPress={() => router.back()}
                       />

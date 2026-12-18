@@ -78,7 +78,7 @@ export default function SheetPanel({ title, multilineTitle, onBack, full, noScro
                 <View className="px-5 pt-2.5 pb-3">
                   <View className="mb-2 h-1 w-10 self-center rounded-pill bg-border-strong" />
                   <View className="min-h-11 flex-row items-center gap-1">
-                    {onBack && <IconButton icon="chevron-back" label="Back" className="-ms-2" onPress={onBack} />}
+                    {onBack && <IconButton icon="chevron-back" label="Back" size="sm" className="-ms-2" onPress={onBack} />}
                     <Text accessibilityRole="header" numberOfLines={multilineTitle ? undefined : 1} className="flex-1 text-xl font-bold text-ink">
                       {title}
                     </Text>

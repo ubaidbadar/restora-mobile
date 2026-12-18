@@ -43,8 +43,10 @@ export default function SignInPage() {
           return router.push({ pathname: '/check_email', params: { email: data.email } });
         }
         if (error) return onError(error.message ?? 'Could not sign in. Try again.');
+        const me = (answer as unknown as { me?: Me } | null)?.me;
+        if (!me) return onError('Sign-in did not complete. Please try again.');
         onSuccess('');
-        useAuthStore.getState().setMe((answer as unknown as { me: Me }).me);
+        useAuthStore.getState().setMe(me);
         // The provider may wait for user input. Never block navigation on its response.
         if (passwordManager && !picked && answer) {
           void passwordManager.save(data.email, data.password).catch(() => undefined);
@@ -72,7 +74,7 @@ export default function SignInPage() {
           />
           <PasswordInput key={passwordKey} onChangeText={() => setPicked(false)} label="Password" autoComplete="current-password" textContentType="password" testID="auth-password" onSubmitEditing={onSubmit} returnKeyType="done" required {...register('password')} error={fieldError(errors, 'password')} />
           <View className="flex-row flex-wrap items-center justify-between">
-            {passwordManager && <SavedPassword watch={watch} setValue={setValue} loading={loading} onPicked={() => { setPasswordKey((key) => key + 1); setPicked(true); }} />}
+            {passwordManager && <SavedPassword watch={watch} setValue={setValue} loading={loading} onSubmit={onSubmit} onPicked={() => { setPasswordKey((key) => key + 1); setPicked(true); }} />}
             <Link href="/forgot_password" asChild>
               <Button variant="primaryLink" size="sm" className="ms-auto">
                 Forgot password?

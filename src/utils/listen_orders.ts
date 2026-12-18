@@ -18,13 +18,13 @@ export default function listenOrders(
 ) {
   const controller = new AbortController();
 
-  const listen = async (again: boolean) => {
+  const listen = async () => {
     const cookie = await authClient.getCookie();
-    const res = await fetch(`${API_URL}/api/v1/orders/stream`, { headers: cookie ? { Cookie: cookie } : {}, signal: controller.signal });
+    const res = await fetch(`${API_URL}/api/v1/orders/stream`, { headers: { Accept: 'text/event-stream', ...(cookie ? { Cookie: cookie } : {}) }, signal: controller.signal });
     // Signed out or not allowed: the api interceptor and the guards deal with that, so stop here.
     if (res.status === 401 || res.status === 403) return controller.abort();
     if (!res.ok || !res.body) return;
-    if (again) onReconnect();
+    onReconnect();
 
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
     let buffer = '';
@@ -38,6 +38,7 @@ export default function listenOrders(
         const name = event.match(/^event: (.*)$/m)?.[1] ?? '';
         const data = event.match(/^data: (.*)$/m)?.[1];
         if (!data) continue;
+        if (controller.signal.aborted) return;
         if (name.startsWith('order.')) onOrder(JSON.parse(data) as Order, name === 'order.created');
         if (name.startsWith('call.')) onCall(JSON.parse(data) as GuestCall, name === 'call.created');
       }
@@ -45,10 +46,8 @@ export default function listenOrders(
   };
 
   void (async () => {
-    let again = false;
     while (!controller.signal.aborted) {
-      await listen(again).catch(() => undefined);
-      again = true;
+      await listen().catch(() => undefined);
       await new Promise((resolve) => setTimeout(resolve, 3_000));
     }
   })();

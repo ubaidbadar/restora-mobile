@@ -10,6 +10,7 @@ import SheetPanel from '@/ui/sheet_panel';
 
 interface FormSheetPanelProps extends OverlayProps {
   title: string;
+  full?: boolean;
   schema: FormProps['schema'];
   defaultValues?: FieldValues;
   submitLabel?: string;
@@ -22,9 +23,9 @@ interface FormSheetPanelProps extends OverlayProps {
 }
 
 /** A bottom sheet with one form in it (the web's FormDrawer). It closes itself when `onSave` succeeds. */
-export default function FormSheetPanel({ title, schema, defaultValues, submitLabel = 'Save', busyLabel = 'Saving…', fields, onSave, ...overlay }: FormSheetPanelProps) {
+export default function FormSheetPanel({ title, full = true, schema, defaultValues, submitLabel = 'Save', busyLabel = 'Saving…', fields, onSave, ...overlay }: FormSheetPanelProps) {
   return (
-    <SheetPanel {...overlay} title={title} full>
+    <SheetPanel {...overlay} title={title} full={full}>
       <Form
         schema={schema}
         defaultValues={defaultValues}

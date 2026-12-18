@@ -12,7 +12,7 @@ export default function MoreLayout() {
       statusBarStyle: useColorScheme() === 'dark' ? 'light' : 'dark',
       headerStyle: { backgroundColor: canvas },
       headerTitleStyle: { fontFamily: 'InstrumentSans-Bold', fontSize: 28 },
-      headerLeft: () => <IconButton icon="chevron-back" label="Back" onPress={() => router.canGoBack() ? router.back() : router.navigate('/more')} />,
+      headerLeft: () => <IconButton icon="chevron-back" label="Back" size="sm" className="-ms-2" onPress={() => router.canGoBack() ? router.back() : router.navigate('/more')} />,
     }}>
       <Stack.Screen name="index" options={{ title: 'More', headerShown: false }} />
       <Stack.Screen name="menu" options={{ title: 'Menu' }} />
