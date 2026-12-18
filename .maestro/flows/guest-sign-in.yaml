@@ -9,6 +9,14 @@ appId: app.restora.live
 - assertVisible: "Welcome back to Restora."
 - assertVisible: "Email"
 - assertVisible: "Password"
+# Tapping submit above the keyboard should validate without a second tap.
+- tapOn:
+    id: "auth-password"
+- waitForAnimationToEnd
+- tapOn:
+    id: "auth-submit"
+- assertVisible: "Enter an email like name@example.com"
+- hideKeyboard
 - openLink: "restora://reset-password"
 - extendedWaitUntil:
     visible: "Reset your password"

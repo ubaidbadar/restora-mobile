@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { router } from 'expo-router';
 import AuthForm from '@/components/auth_form';
 import authClient from '@/config/auth_api';
@@ -7,10 +8,13 @@ import fieldError from '@/utils/field_error';
 import toast from '@/utils/toast';
 import codeSchema from './code_schema';
 
+type CardProps = Pick<ComponentProps<typeof AuthForm>, 'title' | 'subtitle' | 'footer' | 'intro'>;
+
 /** The emailed code and the new password; then they sign in with it. */
-export default function CodeForm({ email, token }: { email: string; token?: string }) {
+export default function CodeForm({ email, token, ...card }: CardProps & { email: string; token?: string }) {
   return (
     <AuthForm
+      {...card}
       schema={token ? codeSchema.pick({ password: true }) : codeSchema}
       submitLabel="Save new password"
       busyLabel="Saving…"
@@ -45,7 +49,7 @@ export default function CodeForm({ email, token }: { email: string; token?: stri
             hint="At least 8 characters."
             autoComplete="new-password"
             textContentType="newPassword"
-            returnKeyType="go"
+            returnKeyType="done"
             required
             {...register('password')}
             error={fieldError(errors, 'password')}

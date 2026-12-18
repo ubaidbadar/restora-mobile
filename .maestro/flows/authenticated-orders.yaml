@@ -16,7 +16,7 @@ appId: app.restora.live
     text: "Password"
     focused: true
 - inputText: ${E2E_PASSWORD}
-- hideKeyboard
+- waitForAnimationToEnd
 - tapOn:
     id: "auth-submit"
 - extendedWaitUntil:

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { router } from 'expo-router';
 import AuthForm from '@/components/auth_form';
 import authClient from '@/config/auth_api';
@@ -6,10 +7,13 @@ import Input from '@/ui/input';
 import fieldError from '@/utils/field_error';
 import forgotPasswordSchema from './schema';
 
+type CardProps = Pick<ComponentProps<typeof AuthForm>, 'title' | 'subtitle' | 'footer' | 'intro'>;
+
 /** Asks for a code. The same email has a link to Restora on the web, for anyone who would rather tap. */
-export default function RequestForm() {
+export default function RequestForm(card: CardProps) {
   return (
     <AuthForm
+      {...card}
       schema={forgotPasswordSchema}
       submitLabel="Email me a code"
       busyLabel="Sending…"
