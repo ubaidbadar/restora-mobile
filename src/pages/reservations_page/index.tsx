@@ -4,7 +4,7 @@ import Can from '@/components/can';
 import EmptyState from '@/components/empty_state';
 import FormSheet from '@/components/form_sheet';
 import ReservationFields from '@/components/reservation_fields';
-import SkeletonList from '@/components/skeleton_list';
+import Skeleton from '@/ui/skeleton';
 import api from '@/config/api';
 import RequirePermission from '@/hoc/require_permission';
 import useGet from '@/hooks/useGet';
@@ -74,7 +74,18 @@ function ReservationsDay() {
             <DayBar day={day} onDay={setDay} summary={`${active.length} ${active.length === 1 ? 'booking' : 'bookings'}, ${guests} guests`} />
           </View>
         }
-        ListEmptyComponent={loading ? <SkeletonList rows={4} /> : <EmptyState icon="calendar-outline" title="No reservations this day" text="Add one with + when a guest calls to book a table." />}
+        ListEmptyComponent={loading ? <View className="gap-2.5">
+            {[0, 1, 2, 3].map((card) => (
+              <View key={card} className="gap-2 rounded-card border border-border bg-surface p-3.5">
+                <View className="flex-row items-center justify-between gap-3">
+                  <Skeleton className="h-5 w-2/5" />
+                  <Skeleton className="h-6 w-16 rounded-pill" />
+                </View>
+                <Skeleton className="h-3.5 w-3/5" />
+                <Skeleton className="h-3.5 w-1/2" />
+              </View>
+            ))}
+          </View> : <EmptyState icon="calendar-outline" title="No reservations this day" text="Add one with + when a guest calls to book a table." />}
       />
     </>
   );

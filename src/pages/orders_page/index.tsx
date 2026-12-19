@@ -4,7 +4,7 @@ import { useLocalSearchParams } from 'expo-router';
 import PageHeader from '@/components/page_header';
 import TabScreen from '@/components/tab_screen';
 import RequirePermission from '@/hoc/require_permission';
-import SkeletonList from '@/components/skeleton_list';
+import Skeleton from '@/ui/skeleton';
 import useGet from '@/hooks/useGet';
 import type Order from '@/types/order';
 import dayKey from '@/utils/day_key';
@@ -62,7 +62,29 @@ function TodayBoard({ header }: { header: ReactNode }) {
     return (
       <View className="flex-1 gap-3 px-4">
         {header}
-        <SkeletonList rows={4} />
+        <View className="flex-row gap-2">
+            <Skeleton className="h-9 w-20 rounded-pill" />
+            <Skeleton className="h-9 w-28 rounded-pill" />
+            <Skeleton className="h-9 w-20 rounded-pill" />
+            <Skeleton className="h-9 w-28 rounded-pill" />
+          </View>
+          {[0, 1].map((card) => (
+            <View key={card} className="gap-3 rounded-card border border-border bg-surface p-4">
+              <View className="flex-row items-center justify-between gap-3">
+                <Skeleton className="h-6 w-24" />
+                <Skeleton className="h-5 w-16 rounded-pill" />
+              </View>
+              <Skeleton className="h-3.5 w-2/5" />
+              <View className="gap-2 rounded-card bg-sunken p-3">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </View>
+              <View className="flex-row items-center justify-between gap-3">
+                <Skeleton className="h-5 w-20" />
+                <Skeleton className="h-10 w-24 rounded-pill" />
+              </View>
+            </View>
+          ))}
       </View>
     );
   }

@@ -7,7 +7,7 @@ import EmptyState from '@/components/empty_state';
 import FormSheet from '@/components/form_sheet';
 import TabScreen from '@/components/tab_screen';
 import PageHeader from '@/components/page_header';
-import SkeletonList from '@/components/skeleton_list';
+import Skeleton from '@/ui/skeleton';
 import api from '@/config/api';
 import customerSchema from '@/constants/customer_schema';
 import SEGMENT_LABELS from '@/constants/segment_labels';
@@ -64,7 +64,20 @@ export default function CustomersPage() {
       {loading ? (
         <View className="flex-1 gap-3 px-4">
           {header}
-          <SkeletonList rows={8} />
+          <View className="gap-2">
+          {[0, 1, 2, 3, 4, 5].map((card) => (
+            <View
+              key={card}
+              className="min-h-18 flex-row items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
+              <Skeleton className="size-11 rounded-pill" />
+              <View className="flex-1 gap-2">
+                <Skeleton className="h-4 w-2/5" />
+                <Skeleton className="h-3.5 w-3/5" />
+              </View>
+              <Skeleton className="h-6 w-16 rounded-pill" />
+            </View>
+          ))}
+        </View>
         </View>
       ) : (
         <FlatList

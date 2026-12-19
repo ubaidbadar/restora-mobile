@@ -60,9 +60,38 @@ function Dashboard({ initial }: { initial: { from: string; to: string; scope: st
         <TodayNumbers data={data} scope={scope} isToday={isToday} />
       ) : (
         <View accessibilityLabel="Loading the numbers" className="gap-4">
-          <Skeleton className="h-44 rounded-card" />
-          <Skeleton className="h-40 rounded-card" />
-          <Skeleton className="h-40 rounded-card" />
+          <View className="gap-4 rounded-card border border-border bg-surface p-4">
+            <Skeleton className="h-5 w-32" />
+            {[0, 1].map((row) => (
+              <View key={row} className="flex-row gap-3">
+                {[0, 1].map((cell) => (
+                  <View key={cell} className="flex-1 gap-2">
+                    <Skeleton className="h-3.5 w-3/4" />
+                    <Skeleton className="h-7 w-1/2" />
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+          <View className="gap-3 rounded-card border border-border bg-surface p-4">
+            <Skeleton className="h-5 w-36" />
+            {[0, 1, 2, 3].map((row) => (
+              <View key={row} className="flex-row items-center justify-between gap-3">
+                <Skeleton className="h-4 w-2/5" />
+                <Skeleton className="h-4 w-12" />
+              </View>
+            ))}
+          </View>
+          <View className="gap-3 rounded-card border border-border bg-surface p-4">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-2.5 w-full rounded-pill" />
+            {[0, 1, 2].map((row) => (
+              <View key={row} className="flex-row items-center justify-between gap-3">
+                <Skeleton className="h-4 w-1/3" />
+                <Skeleton className="h-4 w-16" />
+              </View>
+            ))}
+          </View>
         </View>
       )}
       </ScrollView>

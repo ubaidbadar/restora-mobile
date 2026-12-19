@@ -1,6 +1,6 @@
 import openExternal from '@/utils/open_external';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import SkeletonList from '@/components/skeleton_list';
+import Skeleton from '@/ui/skeleton';
 import AGENT_DOWNLOAD_URL from '@/constants/agent_download_url';
 import RequirePermission from '@/hoc/require_permission';
 import useGet from '@/hooks/useGet';
@@ -41,7 +41,23 @@ function PrintersScreen() {
             Open Microsoft Store
           </Button>
         </View>
-        {loading && <SkeletonList rows={2} />}
+        {loading &&
+          [0, 1].map((card) => (
+            <View key={card} className="gap-3 rounded-card border border-border bg-surface p-4">
+              <View className="flex-row items-center justify-between gap-3">
+                <Skeleton className="h-5 w-2/5" />
+                <Skeleton className="h-6 w-16 rounded-pill" />
+              </View>
+              <Skeleton className="h-3.5 w-3/5" />
+              {[0, 1].map((row) => (
+                <View key={row} className="flex-row items-center justify-between gap-3">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-4 w-20" />
+                </View>
+              ))}
+              <Skeleton className="h-10 w-28 rounded-pill" />
+            </View>
+          ))}
         {!loading && !agents.length && <Text className="text-sm text-muted">No PC added yet.</Text>}
         {agents.map((agent) => (
           <AgentRow
