@@ -3,7 +3,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import can from '@shared/can';
 import FormSheet from '@/components/form_sheet';
 import LoadFailed from '@/components/load_failed';
-import SkeletonList from '@/components/skeleton_list';
 import api from '@/config/api';
 import RequirePermission from '@/hoc/require_permission';
 import useGet from '@/hooks/useGet';
@@ -31,6 +30,7 @@ import DealFields from './deal_fields';
 import dealSchema from './deal_schema';
 import DealsTab from './deals_tab';
 import ListTab from './list_tab';
+import MenuSkeleton from './menu_skeleton';
 
 const TABS = [
   { value: 'dishes', label: 'Dishes' },
@@ -54,7 +54,7 @@ function MenuScreen() {
   const editable = can(useAuthStore((state) => state.me?.workplace), 'menu:update');
 
   if (!menu) {
-    return <View className="flex-1 bg-canvas px-4 pt-2">{loading ? <SkeletonList rows={6} /> : <LoadFailed what="the menu" onRetry={() => get()} />}</View>;
+    return (<View className="flex-1 gap-2 bg-canvas px-4 pt-2"><PageTabs label="Menu" options={TABS} value={tab} onChange={(value) => router.setParams({ tab: value })} />{loading ? <MenuSkeleton tab={tab} /> : <LoadFailed what="the menu" onRetry={() => get()} />}</View>);
   }
   const onUpdate = (changes: Partial<Menu>) => update((current) => (current ? { ...current, ...changes } : current));
   const { categories, addonGroups } = menu;
