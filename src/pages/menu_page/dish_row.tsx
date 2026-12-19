@@ -16,41 +16,45 @@ import DishFields from './dish_fields';
 import dishFormValues from './dish_form_values';
 import dishSchema from './dish_schema';
 
-type Props = { dish: MenuItem; menu: Menu; onSaved: (dish: MenuItem) => void; onDeleted: (id: string) => void };
+interface DishRowProps {
+  dish: MenuItem;
+  menu: Menu;
+  onSaved: (dish: MenuItem) => void;
+  onDeleted: () => void;
+}
 
 /**
- * One dish: photo, name, price and where it sits, and the stock switch for this branch. Edit and delete are icon
- * buttons on the right (tapping the dish edits it too); a hidden dish has no stock switch until it is back on the menu.
+ * One dish: name, category, price, sizes and add-ons. The switch says whether it is in stock at this branch (it moves
+ * once the server has saved it). Edit and delete are icon buttons on the right; tapping the dish edits it too.
  */
-export default function DishRow({ dish, menu, onSaved, onDeleted }: Props) {
+export default function DishRow({ dish, menu, onSaved, onDeleted }: DishRowProps) {
   const workplace = useAuthStore((state) => state.me?.workplace);
-  const branch = workplace?.name ?? 'this branch';
+  const branch = workplace?.branch?.name ?? 'this branch';
   const category = menu.categories.find((entry) => entry._id === dish.categoryId)?.name;
-  const groups = dish.addonGroupIds.map((id) => menu.addonGroups.find((group) => group._id === id)?.name).filter(Boolean).join(' · ');
-  const details = [category, groups].filter(Boolean).join(' · ');
+  const groups = menu.addonGroups.filter((group) => dish.addonGroupIds.includes(group._id)).map((group) => group.name);
+  const details = [category, dish.sizes.length > 1 ? dish.sizes.map((size) => size.name).join(' / ') : '', groups.length ? `+${groups.join(', ')}` : ''].filter(Boolean).join(' · ');
 
-  const setInStock = async (inStock: boolean) => {
-    try {
-      const res = await api.patch<MenuItem>(`/menu/items/${dish._id}/stock`, { soldOut: !inStock });
-      onSaved(res.data);
-      toast.success(inStock ? `${dish.name} is back in ${branch}` : `${dish.name} marked sold out in ${branch}`);
-    } catch (error) {
-      toast.error(getAxiosMessage(error));
-    }
-  };
+  const setInStock = (inStock: boolean) =>
+    api
+      .patch<MenuItem>(`/menu/items/${dish._id}/stock`, { soldOut: !inStock })
+      .then((res) => {
+        onSaved(res.data);
+        toast.success(inStock ? `${dish.name} is back in ${branch}` : `${dish.name} marked sold out in ${branch}`);
+      })
+      .catch((error) => toast.error(getAxiosMessage(error)));
 
   const remove = async () => {
     const ok = await confirm({
       title: `Delete ${dish.name}?`,
       message: 'It leaves the menu of every branch for good. Past orders keep its name and price. To take it off only here, mark it sold out instead.',
-      confirmLabel: 'Delete',
+      confirmLabel: 'Delete dish',
       destructive: true,
     });
     if (!ok) return;
     try {
       await api.delete(`/menu/items/${dish._id}`);
-      onDeleted(dish._id);
       toast.success(`${dish.name} deleted`);
+      onDeleted();
     } catch (error) {
       toast.error(getAxiosMessage(error));
     }
@@ -62,7 +66,9 @@ export default function DishRow({ dish, menu, onSaved, onDeleted }: Props) {
         <MenuPhoto item={dish} />
         <View className="flex-1 gap-0.5">
           <View className="flex-row flex-wrap items-center gap-1.5">
-            <Text className="shrink text-base font-semibold text-ink">{dish.name}</Text>
+            <Text numberOfLines={2} className="shrink text-base font-semibold text-ink">
+              {dish.name}
+            </Text>
             {dish.hidden && <Badge>Hidden</Badge>}
             {dish.soldOut && !dish.hidden && <Badge variant="danger">Sold out here</Badge>}
           </View>
