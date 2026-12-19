@@ -51,10 +51,6 @@ const orderSchema = z
     if (order.type === 'dine_in' && order.serviceChargeType === 'percentage' && order.serviceChargeValue > 100) {
       ctx.addIssue({ code: 'custom', path: ['serviceChargeValue'], message: 'Percentage cannot exceed 100' });
     }
-    if (order.type === 'dine_in' && !order.tableId && !order.tableName) {
-      ctx.addIssue({ code: 'custom', path: ['tableId'], message: 'Pick the table' });
-      ctx.addIssue({ code: 'custom', path: ['tableName'], message: 'Enter the table' });
-    }
     if (order.type === 'delivery' && !order.address) ctx.addIssue({ code: 'custom', path: ['address'], message: 'Enter the delivery address' });
     if (order.paymentStatus !== 'unpaid' && !order.paymentMethod) ctx.addIssue({ code: 'custom', path: ['paymentMethod'], message: order.paymentStatus === 'khata' ? 'Pick how they will pay' : 'Pick how the customer paid' });
     if (order.paymentStatus === 'khata' && !order.customerId) ctx.addIssue({ code: 'custom', path: ['paymentStatus'], message: 'Khata needs a customer. Pick one above first.' });

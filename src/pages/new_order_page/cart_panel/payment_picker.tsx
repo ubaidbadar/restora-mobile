@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { useWatch } from 'react-hook-form';
 import type IconName from '@/types/icon_name';
-import ChoiceCards from '@/ui/choice_cards';
+import Tabs from '@/ui/tabs';
 import Chips from '@/ui/chips';
 import Icon from '@/ui/icon';
 import PAYMENT_LABELS from '@/constants/payment_labels';
@@ -9,11 +9,11 @@ import PAYMENT_METHODS from '@/constants/payment_methods';
 import type FormComponentProps from '@/types/form_component_props';
 import fieldError from '@/utils/field_error';
 
-// Said the way a cashier says them, with what the two less obvious ones mean.
-const STATUSES: { value: string; label: string; hint?: string; icon: IconName }[] = [
-  { value: 'paid', label: 'Paid now', icon: 'checkmark-circle-outline' },
-  { value: 'unpaid', label: 'Pay later', hint: 'at the end', icon: 'time-outline' },
-  { value: 'khata', label: 'Khata', hint: 'on their account', icon: 'book-outline' },
+// Said the way a cashier says them, in the web's segmented tabs.
+const STATUSES: { value: string; label: string }[] = [
+  { value: 'paid', label: 'Paid now' },
+  { value: 'unpaid', label: 'Pay later' },
+  { value: 'khata', label: 'Khata' },
 ];
 const METHOD_ICONS: Record<(typeof PAYMENT_METHODS)[number], IconName> = { cash: 'wallet-outline', card: 'card-outline', jazzcash: 'phone-portrait-outline', easypaisa: 'phone-portrait-outline', bank: 'business-outline' };
 const METHODS = PAYMENT_METHODS.map((value) => ({ value, label: PAYMENT_LABELS[value], icon: METHOD_ICONS[value] }));
@@ -28,7 +28,10 @@ export default function PaymentPicker({ control, register, errors }: FormCompone
 
   return (
     <View className="gap-3">
-      <ChoiceCards {...register('paymentStatus')} label="Payment" options={STATUSES} />
+      <View className="gap-2">
+        <Text className="text-sm font-semibold text-ink">Payment</Text>
+        <Tabs {...register('paymentStatus')} options={STATUSES} />
+      </View>
       {status === 'unpaid' && <Text className="text-sm text-muted">To split the bill, place the order and choose Record payment → Split bill.</Text>}
       {status !== 'unpaid' && (
         <View className="gap-2">
