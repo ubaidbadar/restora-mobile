@@ -16,90 +16,90 @@ import DishFields from './dish_fields';
 import dishFormValues from './dish_form_values';
 import dishSchema from './dish_schema';
 
-type Props = { dish: MenuItem; menu: Menu; category: string; groups: string; onSaved: () => void };
+type Props = { dish: MenuItem; menu: Menu; onSaved: (dish: MenuItem) => void; onDeleted: (id: string) => void };
 
 /**
- * One dish: photo, name, its price, category and the sizes or add-on groups it has, and the stock switch for this
- * branch. Edit and delete are icon buttons on the right (tapping the dish edits it too); a hidden dish has no stock
- * switch until it is back on the menu.
+ * One dish: photo, name, price and where it sits, and the stock switch for this branch. Edit and delete are icon
+ * buttons on the right (tapping the dish edits it too); a hidden dish has no stock switch until it is back on the menu.
  */
-export default function DishRow({ dish, menu, category, groups, onSaved }: Props) {
-  const workplace = useAuthStore((state) => state.workplace);
-  const role = useAuthStore((state) => state.user?.role);
+export default function DishRow({ dish, menu, onSaved, onDeleted }: Props) {
+  const workplace = useAuthStore((state) => state.me?.workplace);
   const branch = workplace?.name ?? 'this branch';
-  const soldOut = dish.soldOutIn.includes(workplace?._id ?? '');
-  const details = [priceRange(dish.sizes), category, groups].filter(Boolean).join(' · ');
+  const category = menu.categories.find((entry) => entry._id === dish.categoryId)?.name;
+  const groups = dish.addonGroupIds.map((id) => menu.addonGroups.find((group) => group._id === id)?.name).filter(Boolean).join(' · ');
+  const details = [category, groups].filter(Boolean).join(' · ');
 
-  const setInStock = (inStock: boolean) =>
-    api
-      .patch(`/menu/items/${dish._id}/stock`, { branchId: workplace?._id, soldOut: !inStock })
-      .then(() => {
-        toast.success(inStock ? `${dish.name} is back in ${branch}` : `${dish.name} marked sold out in ${branch}`);
-        onSaved();
-      })
-      .catch((error) => toast.error(getAxiosMessage(error)));
+  const setInStock = async (inStock: boolean) => {
+    try {
+      const res = await api.patch<MenuItem>(`/menu/items/${dish._id}/stock`, { soldOut: !inStock });
+      onSaved(res.data);
+      toast.success(inStock ? `${dish.name} is back in ${branch}` : `${dish.name} marked sold out in ${branch}`);
+    } catch (error) {
+      toast.error(getAxiosMessage(error));
+    }
+  };
 
-  const remove = () =>
-    confirm({
+  const remove = async () => {
+    const ok = await confirm({
       title: `Delete ${dish.name}?`,
       message: 'It leaves the menu of every branch for good. Past orders keep its name and price. To take it off only here, mark it sold out instead.',
       confirmLabel: 'Delete',
       destructive: true,
-      onConfirm: () =>
-        api
-          .delete(`/menu/items/${dish._id}`)
-          .then(() => {
-            toast.success(`${dish.name} deleted`);
-            onSaved();
-          })
-          .catch((error) => toast.error(getAxiosMessage(error))),
     });
+    if (!ok) return;
+    try {
+      await api.delete(`/menu/items/${dish._id}`);
+      onDeleted(dish._id);
+      toast.success(`${dish.name} deleted`);
+    } catch (error) {
+      toast.error(getAxiosMessage(error));
+    }
+  };
 
   const body = (edit?: () => void) => (
     <View className="flex-row items-center gap-3 rounded-card border border-border bg-surface px-4 py-3">
-      <Pressable accessibilityRole="button" accessibilityLabel={edit ? `Edit ${dish.name}` : dish.name} onPress={edit} disabled={!edit} className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-60">
+      <Pressable disabled={!edit} accessibilityRole={edit ? 'button' : undefined} accessibilityLabel={edit ? `Edit ${dish.name}` : undefined} onPress={edit} className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-60">
         <MenuPhoto item={dish} />
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text numberOfLines={2} className="text-base font-semibold text-ink">
-            {dish.name}
-          </Text>
-          <Text numberOfLines={2} className="text-sm text-muted">
-            {details}
-          </Text>
-          <View className="flex-row flex-wrap gap-1">
-            {dish.hidden && <Badge label="Hidden" tone="neutral" />}
-            {!dish.hidden && soldOut && <Badge label="Sold out" tone="danger" />}
+        <View className="flex-1 gap-0.5">
+          <View className="flex-row flex-wrap items-center gap-1.5">
+            <Text className="shrink text-base font-semibold text-ink">{dish.name}</Text>
+            {dish.hidden && <Badge>Hidden</Badge>}
+            {dish.soldOut && !dish.hidden && <Badge variant="danger">Sold out here</Badge>}
           </View>
+          <Text className="text-sm font-semibold text-body">{priceRange(dish.sizes)}</Text>
+          {details !== '' && (
+            <Text numberOfLines={2} className="text-sm text-muted">
+              {details}
+            </Text>
+          )}
         </View>
       </Pressable>
       <View className="items-center gap-1">
-        {!dish.hidden && can(role, 'menu:stock') && (
+        {!dish.hidden && can(workplace, 'menu:stock') && (
           <>
-            <Switch value={!soldOut} onValueChange={setInStock} accessibilityLabel={`In stock at ${branch}`} trackColorOnClassName="accent-primary" trackColorOffClassName="accent-border-strong" thumbColorClassName="accent-surface" />
-            <Text className="text-xs font-medium text-muted">In stock</Text>
+            <Switch accessibilityLabel={`${dish.name} in stock at ${branch}`} value={!dish.soldOut} onValueChange={(value) => void setInStock(value)} trackColorOnClassName="accent-primary" trackColorOffClassName="accent-border-strong" thumbColorClassName="accent-surface" />
+            <Text className="text-xs text-muted">{dish.soldOut ? 'Sold out' : 'In stock'}</Text>
           </>
         )}
         {edit && (
           <View className="flex-row items-center gap-1">
             <IconButton icon="create-outline" variant="soft" size="sm" label={`Edit ${dish.name}`} onPress={edit} />
-            <IconButton icon="trash-outline" variant="soft" size="sm" label={`Delete ${dish.name}`} onPress={remove} />
+            <IconButton icon="trash-outline" variant="soft" size="sm" label={`Delete ${dish.name}`} onPress={() => void remove()} />
           </View>
         )}
       </View>
     </View>
   );
 
-  if (!can(role, 'menu:update')) return body();
+  if (!can(workplace, 'menu:update')) return body();
 
   return (
     <FormSheet
       title="Edit dish"
       schema={dishSchema}
       defaultValues={dishFormValues(dish)}
-      onSave={(values) => api.patch(`/menu/items/${dish._id}`, values)}
-      success="Dish saved"
-      onSaved={onSaved}
-      fields={(form) => <DishFields form={form} menu={menu} />}
+      onSave={(values) => api.patch<MenuItem>(`/menu/items/${dish._id}`, values).then((res) => onSaved(res.data))}
+      fields={(form) => <DishFields menu={menu} {...form} />}
       component={({ open: edit }) => body(edit)}
     />
   );
