@@ -30,7 +30,7 @@ export default function DishRow({ dish, groups, contents, lines, onAdd, onQty, f
           <View
             className={`min-h-16 flex-row items-center gap-2 border-x border-t border-border py-2 ps-4 pe-2 ${qty ? 'bg-primary-soft' : 'bg-surface'} ${first ? 'rounded-t-card' : ''} ${last ? 'rounded-b-card border-b' : ''}`}
           >
-            <Pressable testID={plain ? 'order-plain-dish' : 'order-configurable-dish'} accessibilityRole="button" accessibilityLabel={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} className="min-w-0 flex-1 flex-row items-center gap-3">
+            <Pressable testID={plain ? 'order-plain-dish' : 'order-configurable-dish'} accessibilityRole="button" accessibilityLabel={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} className="flex-1 flex-row items-center gap-2.5 py-1 active:opacity-60">
               <MenuPhoto item={dish} compact />
               <View className="flex-1">
                 <Text numberOfLines={2} className="text-base font-medium text-ink">
@@ -60,7 +60,7 @@ export default function DishRow({ dish, groups, contents, lines, onAdd, onQty, f
                 {qty > 0 && lastLine && (
                   <IconButton icon={lastLine.qty === 1 ? 'trash-outline' : 'remove'} variant="soft" size="sm" label={`Remove one ${dish.name}`} onPress={() => onQty(lastLine.key, lastLine.qty - 1)} />
                 )}
-                {qty > 0 && <Text className="min-w-6 rounded-pill bg-primary px-1.5 text-center text-xs font-bold leading-5 text-white">{qty}</Text>}
+                {qty > 0 && <Text className="min-w-6 rounded-pill bg-primary px-1.5 text-center text-xs font-bold leading-6 text-on-primary">{qty}</Text>}
                 <IconButton icon="add" variant={qty ? 'primary' : 'soft'} size="sm" label={plain ? `Add ${dish.name}` : `Choose ${dish.name}`} onPress={add} />
               </View>
             )}
